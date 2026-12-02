@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guldsmeden</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Guldsmeden</h1>
+    <p>Håndlavede smykker i guld og sølv</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Velkommen</h2>
+      <p>Har du spørgsmål om, hvornår vi har åbent? Spørg vores chatbot nederst i hjørnet.</p>
+    </section>
+  </main>
+
+  <button id="chat-knap" type="button" aria-controls="chat-vindue" aria-expanded="false">
+    Spørg om åbningstider
+  </button>
+
+  <div id="chat-vindue" role="dialog" aria-label="Chat om åbningstider" hidden>
+    <div class="chat-top">
+      <span>Åbningstider</span>
+      <button id="chat-luk" type="button" aria-label="Luk chat">×</button>
+    </div>
+    <div id="chat-beskeder" aria-live="polite"></div>
+    <form id="chat-form">
+      <label for="chat-input" class="skjult">Dit spørgsmål</label>
+      <input id="chat-input" type="text" placeholder="Skriv dit spørgsmål her…" autocomplete="off">
+      <button type="submit">Send</button>
+    </form>
+  </div>
+
+  <script src="chatbot.js"></script>
+</body>
+</html>
