@@ -1,0 +1,265 @@
+{
+  "name": "2-Start task",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        320,
+        128
+      ],
+      "id": "7e69068b-6850-4dbb-89fc-7fb7061f777a",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "resource": "repository",
+        "owner": {
+          "__rl": true,
+          "value": "elaf0016",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "guldsmed-fabrik",
+          "mode": "name"
+        },
+        "returnAll": true,
+        "getRepositoryIssuesFilters": {
+          "labels": "Building",
+          "state": "open"
+        }
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        544,
+        128
+      ],
+      "id": "201b1807-4c85-4da5-ad87-e9af3f418b44",
+      "name": "Hent Building",
+      "alwaysOutputData": true,
+      "webhookId": "6b2342cf-b835-4ad1-9403-06b70df27491",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Kun én opgave må bygges ad gangen\nconst iGang = $input.all().filter(item => item.json.number);\n\nif (iGang.length > 0) {\n  return []; // noget bygges allerede, så stop her\n}\nreturn [{ json: {} }]; // der er plads, så fortsæt"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        128
+      ],
+      "id": "02eed48c-9b42-44e8-b604-54a759c6ee72",
+      "name": "Er der plads?"
+    },
+    {
+      "parameters": {
+        "resource": "repository",
+        "owner": {
+          "__rl": true,
+          "value": "elaf0016",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "guldsmed-fabrik",
+          "mode": "name"
+        },
+        "returnAll": true,
+        "getRepositoryIssuesFilters": {
+          "labels": "Approved",
+          "state": "open",
+          "sort": "created",
+          "direction": "asc"
+        }
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        992,
+        128
+      ],
+      "id": "8781ed3e-0c7c-40b1-9298-6222fe1ad3f4",
+      "name": "Hent Approved",
+      "webhookId": "af277554-dcbe-418a-b603-6f007981f96c",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1216,
+        128
+      ],
+      "id": "5a55222c-ff08-4350-86b3-cc066e911ed7",
+      "name": "Tag den aeldste"
+    },
+    {
+      "parameters": {
+        "operation": "edit",
+        "owner": {
+          "__rl": true,
+          "value": "elaf0016",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "guldsmed-fabrik",
+          "mode": "name"
+        },
+        "issueNumber": "={{ $json.number }}",
+        "editFields": {
+          "labels": [
+            {
+              "label": "Building"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        1440,
+        128
+      ],
+      "id": "0cf9078f-763d-471f-9d6e-137467dcf5a9",
+      "name": "Saet Building",
+      "webhookId": "f07d0aa9-fbd1-4436-bd32-09481e6ffd0f",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "createComment",
+        "owner": {
+          "__rl": true,
+          "value": "elaf0016",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "guldsmed-fabrik",
+          "mode": "name"
+        },
+        "issueNumber": "={{ $('Tag den aeldste').item.json.number }}",
+        "body": "=🤖 **Fabrikken**\n\nOpgaven er klar til at blive bygget.\n\n**Branch:** `issue-{{ $('Tag den aeldste').item.json.number }}`\n\nStart coding agenten med opgaven fra AI-trinnets kommentar ovenfor. Når den er færdig, skal den lave en pull request fra branchen `issue-{{ $('Tag den aeldste').item.json.number }}`."
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        1664,
+        128
+      ],
+      "id": "d292378a-4f0d-4781-b0fb-2c44bd469491",
+      "name": "Skriv startkommentar",
+      "webhookId": "fb78a1a6-52cf-4311-b074-dc4e13220d2a",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Hent Building",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hent Building": {
+      "main": [
+        [
+          {
+            "node": "Er der plads?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Er der plads?": {
+      "main": [
+        [
+          {
+            "node": "Hent Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hent Approved": {
+      "main": [
+        [
+          {
+            "node": "Tag den aeldste",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag den aeldste": {
+      "main": [
+        [
+          {
+            "node": "Saet Building",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Saet Building": {
+      "main": [
+        [
+          {
+            "node": "Skriv startkommentar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "pinData": {}
+}

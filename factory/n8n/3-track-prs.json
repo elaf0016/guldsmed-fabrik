@@ -1,0 +1,291 @@
+{
+  "name": "3 - Track PRs",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        160,
+        48
+      ],
+      "id": "db44e3ed-f7a1-4365-9da0-d3b2cb00c909",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/elaf0016/guldsmed-fabrik/pulls",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "state",
+              "value": "all"
+            },
+            {
+              "name": "per_page",
+              "value": "50"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        384,
+        48
+      ],
+      "id": "2357096b-1219-4d96-b9cf-2d521fa3f431",
+      "name": "Hent PRs",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "repository",
+        "owner": {
+          "__rl": true,
+          "value": "elaf0016",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "guldsmed-fabrik",
+          "mode": "name"
+        },
+        "returnAll": true,
+        "getRepositoryIssuesFilters": {
+          "labels": "Building",
+          "state": "open"
+        }
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        608,
+        48
+      ],
+      "id": "27aeff07-ae96-4c6b-ac74-81fcc0804f38",
+      "name": "Hent Building",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "webhookId": "18f71cf1-cba4-46b3-8f7e-99dcd0356670",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "repository",
+        "owner": {
+          "__rl": true,
+          "value": "elaf0016",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "guldsmed-fabrik",
+          "mode": "name"
+        },
+        "returnAll": true,
+        "getRepositoryIssuesFilters": {
+          "labels": "Your QA",
+          "state": "all"
+        }
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        832,
+        48
+      ],
+      "id": "9fabb412-8322-40fc-b764-10cae06a0952",
+      "name": "Hent Your QA",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "webhookId": "a033339d-63bf-4365-9dbe-30870d54d2ff",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Find PR'en for hvert issue via branchnavnet issue-N\nconst prs = $('Hent PRs').all().map(i => i.json);\nconst building = $('Hent Building').all().map(i => i.json).filter(i => i.number);\nconst qa = $('Hent Your QA').all().map(i => i.json).filter(i => i.number);\n\nconst prFor = n => prs\n  .filter(p => p.head && p.head.ref === `issue-${n}`)\n  .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];\n\nconst ud = [];\n\n// Building -> Your QA, når der er en åben PR\nfor (const issue of building) {\n  const pr = prFor(issue.number);\n  if (pr && pr.state === 'open') {\n    ud.push({ json: {\n      number: issue.number,\n      label: 'Your QA',\n      state: 'open',\n      kommentar: `🤖 **Fabrikken**\\n\\nPull request #${pr.number} er klar til dit review: ${pr.html_url}\\n\\nMerge den, hvis den er god. Ellers luk den og sæt opgaven tilbage til **Approved** med en kommentar.`,\n    } });\n  }\n}\n\n// Your QA -> Done, når PR'en er merged\nfor (const issue of qa) {\n  const pr = prFor(issue.number);\n  if (pr && pr.merged_at) {\n    ud.push({ json: {\n      number: issue.number,\n      label: 'Done',\n      state: 'closed',\n      kommentar: `🤖 **Fabrikken**\\n\\nPull request #${pr.number} er merged. Opgaven er færdig.`,\n    } });\n  }\n}\n\nreturn ud;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1056,
+        48
+      ],
+      "id": "2552e3b1-ec07-4af6-9d59-85629b69e277",
+      "name": "Bestem ny tilstand"
+    },
+    {
+      "parameters": {
+        "operation": "edit",
+        "owner": {
+          "__rl": true,
+          "value": "elaf0016",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "guldsmed-fabrik",
+          "mode": "name"
+        },
+        "issueNumber": "={{ $json.number }}",
+        "editFields": {
+          "labels": [
+            {
+              "label": "={{ $json.label }}"
+            }
+          ],
+          "state": "={{ $json.state }}"
+        }
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        1280,
+        48
+      ],
+      "id": "487f5fba-bbff-459c-bd5e-96c0eda92ad7",
+      "name": "Saet label",
+      "webhookId": "f726847e-a85d-4918-ba79-d31fd886d6f8",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "createComment",
+        "owner": {
+          "__rl": true,
+          "value": "elaf0016",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "guldsmed-fabrik",
+          "mode": "name"
+        },
+        "issueNumber": "={{ $('Bestem ny tilstand').item.json.number }}",
+        "body": "={{ $('Bestem ny tilstand').item.json.kommentar }}"
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        1504,
+        48
+      ],
+      "id": "cd36e130-f661-4cfb-af1a-01da619257b1",
+      "name": "Skriv kommentar",
+      "webhookId": "49deefb3-bfff-4412-a264-bb071a3956e6",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Hent PRs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hent PRs": {
+      "main": [
+        [
+          {
+            "node": "Hent Building",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hent Building": {
+      "main": [
+        [
+          {
+            "node": "Hent Your QA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hent Your QA": {
+      "main": [
+        [
+          {
+            "node": "Bestem ny tilstand",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bestem ny tilstand": {
+      "main": [
+        [
+          {
+            "node": "Saet label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Saet label": {
+      "main": [
+        [
+          {
+            "node": "Skriv kommentar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "pinData": {}
+}
