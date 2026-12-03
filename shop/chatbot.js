@@ -1,4 +1,19 @@
-// Chatbot der svarer på spørgsmål om butikkens åbningstider.
+// Chatbot der svarer på spørgsmål om butikkens åbningstider, adresse og telefonnummer.
+
+// Butikkens kontaktoplysninger. Ret adresse og telefon her – det er det eneste sted, de står.
+const KONTAKT = {
+  adresse: "Smykkevej 7, 2100 København Ø",
+  telefon: "12 34 56 78",
+};
+
+const SVAR_ADRESSE = `Du finder os på ${KONTAKT.adresse}.`;
+const SVAR_TELEFON = `Du kan ringe til os på ${KONTAKT.telefon}.`;
+
+const ADRESSE_ORD =
+  /adresse|\bligger\b|beliggenhed|hvor (er|finder|bor) (i|jer|butikken|man)|finde (jer|butikken)|vejen til/;
+const TELEFON_ORD = /telefon|\btlf|nummer|\bringe\b|\bring\b|\bringer\b/;
+const KONTAKT_ORD = /kontakt/;
+
 // Ret åbningstiderne her – det er det eneste sted, de står.
 // Index følger JavaScripts Date.getDay(): 0 = søndag, 1 = mandag, ... 6 = lørdag.
 const AABNINGSTIDER = [
@@ -20,7 +35,7 @@ const OVERSIGT =
   "Søndag: lukket";
 
 const AFSLAG =
-  "Beklager, jeg kan kun svare på spørgsmål om vores åbningstider. " +
+  "Beklager, jeg kan kun svare på spørgsmål om vores åbningstider, adresse og telefonnummer. " +
   "Kontakt butikken direkte, hvis du har andre spørgsmål.";
 
 const AABNINGS_ORD =
@@ -71,14 +86,23 @@ function naesteAabneDag(dag) {
  */
 function svar(spoergsmaal, nu = new Date()) {
   const tekst = (spoergsmaal || "").toLowerCase().trim();
-  if (!tekst) return "Skriv et spørgsmål om vores åbningstider, så svarer jeg gerne.";
+  if (!tekst) return "Skriv et spørgsmål om vores åbningstider, adresse eller telefonnummer, så svarer jeg gerne.";
+
+  const omAdresse = ADRESSE_ORD.test(tekst);
+  const omTelefon = TELEFON_ORD.test(tekst);
+  if (omAdresse || omTelefon || KONTAKT_ORD.test(tekst)) {
+    const dele = [];
+    if (omAdresse || !omTelefon) dele.push(SVAR_ADRESSE);
+    if (omTelefon || !omAdresse) dele.push(SVAR_TELEFON);
+    return dele.join(" ");
+  }
 
   const naevnteDage = DAGE.map((navn, i) => (tekst.includes(navn) ? i : -1)).filter((i) => i >= 0);
   const omAabning = AABNINGS_ORD.test(tekst) || naevnteDage.length > 0;
 
   if (!omAabning) {
     if (HILSEN.test(tekst)) {
-      return "Hej! Jeg kan svare på spørgsmål om vores åbningstider. Spørg fx: \"Hvornår har I åbent på lørdag?\"";
+      return "Hej! Jeg kan svare på spørgsmål om vores åbningstider, adresse og telefonnummer. Spørg fx: \"Hvad er adressen?\"";
     }
     return AFSLAG;
   }
@@ -145,6 +169,6 @@ if (typeof document !== "undefined") {
       input.value = "";
     });
 
-    tilfoej("Hej! Spørg mig om vores åbningstider.", "bot");
+    tilfoej("Hej! Spørg mig om vores åbningstider, adresse eller telefonnummer.", "bot");
   });
 }
