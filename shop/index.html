@@ -21,29 +21,52 @@
     <section id="smykker" aria-labelledby="smykker-titel">
       <h2 id="smykker-titel">Vores smykker</h2>
 
-      <div class="kategori">
+      <form id="filter" class="filter">
+        <div class="filter-felt">
+          <label for="filter-kategori">Kategori</label>
+          <select id="filter-kategori">
+            <option value="alle">Alle</option>
+            <option value="ringe">Ringe</option>
+            <option value="halskaeder">Halskæder</option>
+            <option value="oereringe">Øreringe</option>
+          </select>
+        </div>
+        <div class="filter-felt">
+          <label for="filter-pris">Pris</label>
+          <select id="filter-pris">
+            <option value="alle">Alle priser</option>
+            <option value="under-1000">Under 1.000 kr.</option>
+            <option value="1000-3000">1.000–3.000 kr.</option>
+            <option value="over-3000">Over 3.000 kr.</option>
+          </select>
+        </div>
+      </form>
+
+      <div class="kategori" data-kategori="ringe">
         <h3>Ringe</h3>
         <ul class="smykke-liste">
-          <li><a class="smykke" href="produkter/guldring-med-diamant.html"><span class="smykke-navn">Guldring med diamant</span> <span class="smykke-pris">4.995 kr.</span></a></li>
-          <li><a class="smykke" href="produkter/flettet-soelvring.html"><span class="smykke-navn">Flettet sølvring</span> <span class="smykke-pris">895 kr.</span></a></li>
+          <li data-pris="4995"><a class="smykke" href="produkter/guldring-med-diamant.html"><span class="smykke-navn">Guldring med diamant</span> <span class="smykke-pris">4.995 kr.</span></a></li>
+          <li data-pris="895"><a class="smykke" href="produkter/flettet-soelvring.html"><span class="smykke-navn">Flettet sølvring</span> <span class="smykke-pris">895 kr.</span></a></li>
         </ul>
       </div>
 
-      <div class="kategori">
+      <div class="kategori" data-kategori="halskaeder">
         <h3>Halskæder</h3>
         <ul class="smykke-liste">
-          <li><a class="smykke" href="produkter/pansersnoet-guldhalskaede.html"><span class="smykke-navn">Pansersnoet guldhalskæde</span> <span class="smykke-pris">3.495 kr.</span></a></li>
-          <li><a class="smykke" href="produkter/soelvhalskaede-med-hjerte.html"><span class="smykke-navn">Sølvhalskæde med hjerte</span> <span class="smykke-pris">1.295 kr.</span></a></li>
+          <li data-pris="3495"><a class="smykke" href="produkter/pansersnoet-guldhalskaede.html"><span class="smykke-navn">Pansersnoet guldhalskæde</span> <span class="smykke-pris">3.495 kr.</span></a></li>
+          <li data-pris="1295"><a class="smykke" href="produkter/soelvhalskaede-med-hjerte.html"><span class="smykke-navn">Sølvhalskæde med hjerte</span> <span class="smykke-pris">1.295 kr.</span></a></li>
         </ul>
       </div>
 
-      <div class="kategori">
+      <div class="kategori" data-kategori="oereringe">
         <h3>Øreringe</h3>
         <ul class="smykke-liste">
-          <li><a class="smykke" href="produkter/guldcreoler.html"><span class="smykke-navn">Guldcreoler</span> <span class="smykke-pris">2.495 kr.</span></a></li>
-          <li><a class="smykke" href="produkter/soelvoereringe-med-perle.html"><span class="smykke-navn">Sølvøreringe med perle</span> <span class="smykke-pris">849 kr.</span></a></li>
+          <li data-pris="2495"><a class="smykke" href="produkter/guldcreoler.html"><span class="smykke-navn">Guldcreoler</span> <span class="smykke-pris">2.495 kr.</span></a></li>
+          <li data-pris="849"><a class="smykke" href="produkter/soelvoereringe-med-perle.html"><span class="smykke-navn">Sølvøreringe med perle</span> <span class="smykke-pris">849 kr.</span></a></li>
         </ul>
       </div>
+
+      <p id="ingen-smykker" class="ingen-smykker" role="status" hidden>Ingen smykker matcher dit valg.</p>
     </section>
   </main>
 
@@ -64,6 +87,7 @@
     </form>
   </div>
 
+  <script src="filter.js"></script>
   <script src="chatbot.js"></script>
 </body>
 </html>

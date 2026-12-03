@@ -22,6 +22,41 @@ main {
   padding: 2rem 1rem;
 }
 
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.filter-felt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.filter-felt label {
+  font-weight: bold;
+  color: #b8912f;
+}
+
+.filter-felt select {
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #e6dcc6;
+  border-radius: 0.4rem;
+  background: #fff;
+  font: inherit;
+}
+
+.ingen-smykker {
+  margin: 1.5rem 0;
+  font-style: italic;
+}
+
+.kategori[hidden],
+.smykke-liste li[hidden],
+.ingen-smykker[hidden] { display: none; }
+
 .kategori h3 {
   margin: 1.5rem 0 0.5rem;
   color: #b8912f;
