@@ -11,7 +11,19 @@ const SVAR_TELEFON = `Du kan ringe til os på ${KONTAKT.telefon}.`;
 
 const ADRESSE_ORD =
   /adresse|\bligger\b|beliggenhed|hvor (er|finder|bor) (i|jer|butikken|man)|finde (jer|butikken)|vejen til/;
-const TELEFON_ORD = /telefon|\btlf|nummer|\bringe\b|\bring\b|\bringer\b/;
+// "ring"/"ringe" er også et smykke, så de tæller kun som telefon, når de bruges som
+// udsagnsord: "ringe til", "ring op", "kan jeg ringe?" osv. – ikke "Har I ringe i guld?".
+// "nummer" tæller kun alene (ikke fx "ordrenummer") og ikke når der spørges om en ordre.
+const TELEFON_ORD = new RegExp(
+  [
+    "telefon",
+    "\\btlf",
+    "\\bring(e|er)? (til|op)\\b",
+    "\\b(kan|må|skal|vil|bør|kunne|skulle|ville|gerne) (jeg |man |vi |i )?ringe\\b",
+  ].join("|")
+);
+const NUMMER_ORD = /\bnummer(et)?\b/;
+const ORDRE_ORD = /ordre|bestilling|pakke|forsendelse|sporing|faktura|vare/;
 const KONTAKT_ORD = /kontakt/;
 
 // Ret åbningstiderne her – det er det eneste sted, de står.
@@ -89,7 +101,7 @@ function svar(spoergsmaal, nu = new Date()) {
   if (!tekst) return "Skriv et spørgsmål om vores åbningstider, adresse eller telefonnummer, så svarer jeg gerne.";
 
   const omAdresse = ADRESSE_ORD.test(tekst);
-  const omTelefon = TELEFON_ORD.test(tekst);
+  const omTelefon = TELEFON_ORD.test(tekst) || (NUMMER_ORD.test(tekst) && !ORDRE_ORD.test(tekst));
   if (omAdresse || omTelefon || KONTAKT_ORD.test(tekst)) {
     const dele = [];
     if (omAdresse || !omTelefon) dele.push(SVAR_ADRESSE);
