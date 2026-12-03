@@ -18,7 +18,7 @@
         0,
         0
       ],
-      "id": "2ebb48f9-54aa-48f4-aaee-d75930f1ae36",
+      "id": "18029392-4edf-4d71-95ba-2fbeb4aed93a",
       "name": "Schedule Trigger"
     },
     {
@@ -27,16 +27,12 @@
         "owner": {
           "__rl": true,
           "value": "elaf0016",
-          "mode": "list",
-          "cachedResultName": "elaf0016",
-          "cachedResultUrl": "https://github.com/elaf0016"
+          "mode": "name"
         },
         "repository": {
           "__rl": true,
           "value": "guldsmed-fabrik",
-          "mode": "list",
-          "cachedResultName": "guldsmed-fabrik",
-          "cachedResultUrl": "https://github.com/elaf0016/guldsmed-fabrik"
+          "mode": "name"
         },
         "returnAll": true,
         "getRepositoryIssuesFilters": {
@@ -48,11 +44,10 @@
       "typeVersion": 1.1,
       "position": [
         224,
-        0
+        -112
       ],
-      "id": "5fa24aa5-8f20-4cf2-91cf-215ac5056bb1",
+      "id": "61893963-bcaa-4549-a013-a558da688f7a",
       "name": "Hent idéer",
-      "webhookId": "a7b65d8e-83dd-446e-943d-31d35d0225f7",
       "credentials": {
         "githubApi": {
           "id": "bcywBfkWCB8TbDm2",
@@ -62,20 +57,100 @@
     },
     {
       "parameters": {
-        "operation": "edit",
+        "resource": "repository",
         "owner": {
           "__rl": true,
           "value": "elaf0016",
-          "mode": "list",
-          "cachedResultName": "elaf0016",
-          "cachedResultUrl": "https://github.com/elaf0016"
+          "mode": "name"
         },
         "repository": {
           "__rl": true,
           "value": "guldsmed-fabrik",
-          "mode": "list",
-          "cachedResultName": "guldsmed-fabrik",
-          "cachedResultUrl": "https://github.com/elaf0016/guldsmed-fabrik"
+          "mode": "name"
+        },
+        "returnAll": true,
+        "getRepositoryIssuesFilters": {
+          "labels": "Ready for approval",
+          "state": "open"
+        }
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        112
+      ],
+      "id": "ffdb8fec-29da-4ae2-bb1a-c7b814f293ec",
+      "name": "Hent Ready for approval",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ `https://api.github.com/repos/elaf0016/guldsmed-fabrik/issues/${$json.number}/comments` }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        112
+      ],
+      "id": "aefad427-4beb-4a5c-a96e-cc40a42c0a9c",
+      "name": "Hent svar-kommentarer",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Gå kun videre med de opgaver, hvor DU har skrevet den nyeste kommentar.\n// Fabrikkens egne kommentarer starter altid med 🤖.\nconst opgaver = $('Hent Ready for approval').all();\n\nreturn $input.all().flatMap((item, i) => {\n  const kommentarer = JSON.parse(item.json.data || '[]');\n  const sidste = kommentarer[kommentarer.length - 1];\n  if (sidste && !sidste.body.startsWith('🤖')) {\n    return [{ json: opgaver[i].json }];\n  }\n  return [];\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        112
+      ],
+      "id": "c96ecbe2-2269-48d7-8f2d-e03d9b2a5ecc",
+      "name": "Har ejeren svaret?"
+    },
+    {
+      "parameters": {
+        "operation": "edit",
+        "owner": {
+          "__rl": true,
+          "value": "elaf0016",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "guldsmed-fabrik",
+          "mode": "name"
         },
         "issueNumber": "={{ $json.number }}",
         "editFields": {
@@ -89,12 +164,48 @@
       "type": "n8n-nodes-base.github",
       "typeVersion": 1.1,
       "position": [
-        448,
+        896,
         0
       ],
-      "id": "7c683f89-a7c9-4c6b-a795-dc91241d6028",
+      "id": "26eea917-3995-4cdd-a6cc-c43c8bf70864",
       "name": "Saet Refining",
-      "webhookId": "93acbfa2-bf83-4702-91ca-68440e0560cd",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ `https://api.github.com/repos/elaf0016/guldsmed-fabrik/issues/${$json.number}/comments` }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "30a524e1-8bcf-4a3d-9d3c-a392936024d1",
+      "name": "Hent kommentarer",
       "credentials": {
         "githubApi": {
           "id": "bcywBfkWCB8TbDm2",
@@ -114,12 +225,12 @@
         }
       },
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.5,
+      "typeVersion": 4.2,
       "position": [
-        608,
-        16
+        1344,
+        0
       ],
-      "id": "ca5e0a98-41c9-4fd3-b9ca-5c6180a6a70f",
+      "id": "e8aaf662-a9b0-4262-a220-ce7bca8b4eb9",
       "name": "Hent prompt"
     },
     {
@@ -134,26 +245,26 @@
         }
       },
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.5,
+      "typeVersion": 4.2,
       "position": [
-        624,
-        224
+        1568,
+        0
       ],
-      "id": "a5578657-eb11-41d1-8e18-e0ff53bca5ad",
+      "id": "78accd76-1914-4e14-8b80-da77e146003e",
       "name": "Hent skabelon"
     },
     {
       "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "const prompt = $('Hent prompt').item.json.data;\nconst skabelon = $('Hent skabelon').item.json.data;\nconst issue = $('Hent idéer').item.json;\n\nreturn {\n  json: {\n    number: issue.number,\n    system: prompt.replace('{{SKABELON}}', skabelon),\n    user: `Titel: ${issue.title}\\n\\nIdé:\\n${issue.body || '(ingen beskrivelse)'}`,\n  },\n};"
+        "jsCode": "const prompt = $('Hent prompt').item.json.data;\nconst skabelon = $('Hent skabelon').item.json.data;\nconst issue = $('Saet Refining').item.json;\nconst kommentarer = JSON.parse($('Hent kommentarer').item.json.data || '[]');\n\n// AI-trinnets seneste version og dine svar (alle kommentarer uden 🤖)\nconst forrige = kommentarer.filter(k => k.body.startsWith('🤖 **AI-trin**')).pop();\nconst ejerensSvar = kommentarer.filter(k => !k.body.startsWith('🤖'));\n\nlet user = `Titel: ${issue.title}\\n\\nIdé:\\n${issue.body || '(ingen beskrivelse)'}`;\nif (forrige) {\n  user += `\\n\\nDin forrige version af opgaven:\\n${forrige.body}`;\n}\nif (ejerensSvar.length) {\n  user += `\\n\\nEjerens kommentarer (nyeste sidst):\\n` +\n    ejerensSvar.map(k => `- ${k.body}`).join('\\n');\n}\n\nreturn {\n  json: {\n    number: issue.number,\n    system: prompt.replace('{{SKABELON}}', skabelon),\n    user,\n  },\n};",
+        "mode": "runOnceForEachItem"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        816,
-        208
+        1792,
+        0
       ],
-      "id": "3d7f75b0-27fb-4bc1-bed8-f7d2bf0123b8",
+      "id": "70df8db4-9ead-4cf6-b7c3-c1e892a682ac",
       "name": "Byg prompt"
     },
     {
@@ -172,10 +283,10 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        1040,
-        208
+        2016,
+        0
       ],
-      "id": "d7862706-5e2b-40cc-bdf0-6dc9b9f31dc1",
+      "id": "11118ff2-90a5-4e92-bd3b-0bf1459d8062",
       "name": "AI-trin"
     },
     {
@@ -190,10 +301,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
       "position": [
-        976,
-        416
+        2016,
+        224
       ],
-      "id": "3120e26f-6c17-4f4f-b674-3fdec6a75b8e",
+      "id": "c395dbd8-c559-4fdf-a89d-27d97e9c17ee",
       "name": "Ollama Chat Model",
       "credentials": {
         "ollamaApi": {
@@ -204,15 +315,16 @@
     },
     {
       "parameters": {
-        "jsCode": "const svar = $json.text ? JSON.parse($json.text) : $json;\nconst spm = svar.questions || [];\n\nconst kommentar =\n  `🤖 **AI-trin**\\n\\n## Opgave\\n\\n${svar.spec}\\n\\n` +\n  (spm.length ? `## Spørgsmål\\n${spm.map(s => `- ${s}`).join('\\n')}\\n\\n` : '') +\n  (svar.advice ? `## Råd\\n${svar.advice}\\n\\n` : '') +\n  `---\\nSvar i en kommentar for at få opgaven omskrevet, eller sæt labelen **Approved**.`;\n\nreturn { json: { number: $('Byg prompt').item.json.number, kommentar } };"
+        "jsCode": "const svar = $json.text ? JSON.parse($json.text) : $json;\nconst spm = svar.questions || [];\n\nconst kommentar =\n  `🤖 **AI-trin**\\n\\n## Opgave\\n\\n${svar.spec}\\n\\n` +\n  (spm.length ? `## Spørgsmål\\n${spm.map(s => `- ${s}`).join('\\n')}\\n\\n` : '') +\n  (svar.advice ? `## Råd\\n${svar.advice}\\n\\n` : '') +\n  `---\\nSvar i en kommentar for at få opgaven omskrevet, eller sæt labelen **Approved**.`;\n\nreturn { json: { number: $('Byg prompt').item.json.number, kommentar } };",
+        "mode": "runOnceForEachItem"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1408,
-        208
+        2368,
+        0
       ],
-      "id": "d7d6bd6f-9659-49d1-b49d-6515d44f56b3",
+      "id": "c71df824-a04e-47e6-85af-da97de1480d8",
       "name": "Laes svar"
     },
     {
@@ -221,16 +333,12 @@
         "owner": {
           "__rl": true,
           "value": "elaf0016",
-          "mode": "list",
-          "cachedResultName": "elaf0016",
-          "cachedResultUrl": "https://github.com/elaf0016"
+          "mode": "name"
         },
         "repository": {
           "__rl": true,
           "value": "guldsmed-fabrik",
-          "mode": "list",
-          "cachedResultName": "guldsmed-fabrik",
-          "cachedResultUrl": "https://github.com/elaf0016/guldsmed-fabrik"
+          "mode": "name"
         },
         "issueNumber": "={{ $json.number }}",
         "body": "={{ $json.kommentar }}"
@@ -238,12 +346,11 @@
       "type": "n8n-nodes-base.github",
       "typeVersion": 1.1,
       "position": [
-        1632,
-        208
+        2592,
+        0
       ],
-      "id": "acaf6398-68d8-436d-bd38-4fd167478d0a",
+      "id": "34100ffa-b6f6-430a-9b04-55ead7ade75d",
       "name": "Skriv kommentar",
-      "webhookId": "e97ec1b4-df6c-4049-a17c-06e10a3a505f",
       "credentials": {
         "githubApi": {
           "id": "bcywBfkWCB8TbDm2",
@@ -257,16 +364,12 @@
         "owner": {
           "__rl": true,
           "value": "elaf0016",
-          "mode": "list",
-          "cachedResultName": "elaf0016",
-          "cachedResultUrl": "https://github.com/elaf0016"
+          "mode": "name"
         },
         "repository": {
           "__rl": true,
           "value": "guldsmed-fabrik",
-          "mode": "list",
-          "cachedResultName": "guldsmed-fabrik",
-          "cachedResultUrl": "https://github.com/elaf0016/guldsmed-fabrik"
+          "mode": "name"
         },
         "issueNumber": "={{ $('Laes svar').item.json.number }}",
         "editFields": {
@@ -280,12 +383,11 @@
       "type": "n8n-nodes-base.github",
       "typeVersion": 1.1,
       "position": [
-        1952,
-        336
+        2816,
+        0
       ],
-      "id": "0bd63dbb-b492-416d-bea8-bbe557dc0339",
-      "name": "Saet Refining1",
-      "webhookId": "93acbfa2-bf83-4702-91ca-68440e0560cd",
+      "id": "78e7c766-545c-474a-be4e-7ad80b9388f4",
+      "name": "Saet Ready for approval",
       "credentials": {
         "githubApi": {
           "id": "bcywBfkWCB8TbDm2",
@@ -300,6 +402,11 @@
         [
           {
             "node": "Hent idéer",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Hent Ready for approval",
             "type": "main",
             "index": 0
           }
@@ -317,7 +424,51 @@
         ]
       ]
     },
+    "Hent Ready for approval": {
+      "main": [
+        [
+          {
+            "node": "Hent svar-kommentarer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hent svar-kommentarer": {
+      "main": [
+        [
+          {
+            "node": "Har ejeren svaret?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Har ejeren svaret?": {
+      "main": [
+        [
+          {
+            "node": "Saet Refining",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Saet Refining": {
+      "main": [
+        [
+          {
+            "node": "Hent kommentarer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hent kommentarer": {
       "main": [
         [
           {
@@ -361,17 +512,6 @@
         ]
       ]
     },
-    "Ollama Chat Model": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "AI-trin",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "AI-trin": {
       "main": [
         [
@@ -398,8 +538,19 @@
       "main": [
         [
           {
-            "node": "Saet Refining1",
+            "node": "Saet Ready for approval",
             "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI-trin",
+            "type": "ai_languageModel",
             "index": 0
           }
         ]
@@ -407,8 +558,7 @@
     }
   },
   "settings": {
-    "executionOrder": "v1",
-    "binaryMode": "separate"
+    "executionOrder": "v1"
   },
   "pinData": {}
 }
