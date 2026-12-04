@@ -15,10 +15,10 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.4,
       "position": [
-        320,
-        128
+        0,
+        0
       ],
-      "id": "7e69068b-6850-4dbb-89fc-7fb7061f777a",
+      "id": "a3dfcdf9-f7dd-4d3d-a53e-d3bea7e2c24a",
       "name": "Schedule Trigger"
     },
     {
@@ -43,13 +43,12 @@
       "type": "n8n-nodes-base.github",
       "typeVersion": 1.1,
       "position": [
-        544,
-        128
+        224,
+        0
       ],
-      "id": "201b1807-4c85-4da5-ad87-e9af3f418b44",
+      "id": "e44470f0-53e7-4536-8865-ba6709041fdd",
       "name": "Hent Building",
       "alwaysOutputData": true,
-      "webhookId": "6b2342cf-b835-4ad1-9403-06b70df27491",
       "credentials": {
         "githubApi": {
           "id": "bcywBfkWCB8TbDm2",
@@ -64,10 +63,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        768,
-        128
+        448,
+        0
       ],
-      "id": "02eed48c-9b42-44e8-b604-54a759c6ee72",
+      "id": "d9b5f7fc-00cd-4624-b518-2e7b96491043",
       "name": "Er der plads?"
     },
     {
@@ -94,12 +93,11 @@
       "type": "n8n-nodes-base.github",
       "typeVersion": 1.1,
       "position": [
-        992,
-        128
+        672,
+        0
       ],
-      "id": "8781ed3e-0c7c-40b1-9298-6222fe1ad3f4",
+      "id": "55069684-ba45-4d8a-9fb9-cd605be8ae76",
       "name": "Hent Approved",
-      "webhookId": "af277554-dcbe-418a-b603-6f007981f96c",
       "credentials": {
         "githubApi": {
           "id": "bcywBfkWCB8TbDm2",
@@ -108,15 +106,65 @@
       }
     },
     {
-      "parameters": {},
+      "parameters": {
+        "maxItems": 1
+      },
       "type": "n8n-nodes-base.limit",
       "typeVersion": 1,
       "position": [
-        1216,
-        128
+        896,
+        0
       ],
-      "id": "5a55222c-ff08-4350-86b3-cc066e911ed7",
+      "id": "dc6d5ddf-0edf-4024-81d7-e6a4f875a33c",
       "name": "Tag den aeldste"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8787/tasks",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ issue: $json.number }) }}",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "066e963c-ef88-4b71-9d5b-a6263d5f984f",
+      "name": "Start runneren",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "runnerToken00001",
+          "name": "Runner token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Gå kun videre, hvis runneren tog imod opgaven (HTTP 202).\n// Er runneren slukket eller optaget, bliver opgaven stående i Approved og prøves igen om 2 minutter.\nconst svar = $input.first().json;\nif (svar.statusCode === 202) {\n  return [{ json: $('Tag den aeldste').first().json }];\n}\nreturn [];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "f63369b8-5042-42b3-85d4-50318bc97f0a",
+      "name": "Startede runneren?"
     },
     {
       "parameters": {
@@ -143,12 +191,11 @@
       "type": "n8n-nodes-base.github",
       "typeVersion": 1.1,
       "position": [
-        1440,
-        128
+        1568,
+        0
       ],
-      "id": "0cf9078f-763d-471f-9d6e-137467dcf5a9",
+      "id": "6f1ae070-cfdd-4ea3-bed1-80d19b6d33fc",
       "name": "Saet Building",
-      "webhookId": "f07d0aa9-fbd1-4436-bd32-09481e6ffd0f",
       "credentials": {
         "githubApi": {
           "id": "bcywBfkWCB8TbDm2",
@@ -169,18 +216,17 @@
           "value": "guldsmed-fabrik",
           "mode": "name"
         },
-        "issueNumber": "={{ $('Tag den aeldste').item.json.number }}",
-        "body": "=🤖 **Fabrikken**\n\nOpgaven er klar til at blive bygget.\n\n**Branch:** `issue-{{ $('Tag den aeldste').item.json.number }}`\n\nStart coding agenten med opgaven fra AI-trinnets kommentar ovenfor. Når den er færdig, skal den lave en pull request fra branchen `issue-{{ $('Tag den aeldste').item.json.number }}`."
+        "issueNumber": "={{ $('Startede runneren?').item.json.number }}",
+        "body": "=🤖 **Fabrikken**\n\nRunneren har startet coding agenten på branchen `issue-{{ $('Startede runneren?').item.json.number }}`.\n\nNår agenten er færdig, laver fabrikken en pull request. Har agenten et spørgsmål, kommer det her, og opgaven får labelen **Waiting for you**."
       },
       "type": "n8n-nodes-base.github",
       "typeVersion": 1.1,
       "position": [
-        1664,
-        128
+        1792,
+        0
       ],
-      "id": "d292378a-4f0d-4781-b0fb-2c44bd469491",
+      "id": "c2bae6ad-a822-422a-97b3-5c48814e5e44",
       "name": "Skriv startkommentar",
-      "webhookId": "fb78a1a6-52cf-4311-b074-dc4e13220d2a",
       "credentials": {
         "githubApi": {
           "id": "bcywBfkWCB8TbDm2",
@@ -238,6 +284,28 @@
       "main": [
         [
           {
+            "node": "Start runneren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start runneren": {
+      "main": [
+        [
+          {
+            "node": "Startede runneren?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Startede runneren?": {
+      "main": [
+        [
+          {
             "node": "Saet Building",
             "type": "main",
             "index": 0
@@ -258,8 +326,7 @@
     }
   },
   "settings": {
-    "executionOrder": "v1",
-    "binaryMode": "separate"
+    "executionOrder": "v1"
   },
   "pinData": {}
 }

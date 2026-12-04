@@ -1,0 +1,575 @@
+{
+  "name": "4 - Hent resultater",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "19f040c7-3f11-4653-a10b-8d11057f1760",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "http://host.docker.internal:8787/results",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        -160
+      ],
+      "id": "f94c6efe-8098-4717-8bb4-794900331e3a",
+      "name": "Hent resultater",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "runnerToken00001",
+          "name": "Runner token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Kun resultater med status DONE\nreturn $('Hent resultater').all()\n  .map(item => item.json)\n  .filter(r => r && r.status === 'DONE')\n  .map(r => ({ json: r }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        -320
+      ],
+      "id": "c94aa728-c224-4444-b889-852474654ad2",
+      "name": "Kun DONE"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Kun resultater med status QUESTION\nreturn $('Hent resultater').all()\n  .map(item => item.json)\n  .filter(r => r && r.status === 'QUESTION')\n  .map(r => ({ json: r }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        -160
+      ],
+      "id": "45f2f058-4dce-4aca-9a3f-e258982b3e8e",
+      "name": "Kun QUESTION"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Kun resultater med status STUCK\nreturn $('Hent resultater').all()\n  .map(item => item.json)\n  .filter(r => r && r.status === 'STUCK')\n  .map(r => ({ json: r }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "d9827dcd-b3f0-43f5-800c-e4fd4996e13b",
+      "name": "Kun STUCK"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "owner": {
+          "__rl": true,
+          "value": "elaf0016",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "guldsmed-fabrik",
+          "mode": "name"
+        },
+        "issueNumber": "={{ $json.issue }}"
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        -320
+      ],
+      "id": "d77d38c6-4600-46df-8274-01013a988bd3",
+      "name": "Hent issue",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Byg pull requesten ud fra runnerens resultat og issue'ets titel\nconst r = $('Kun DONE').item.json;\nconst issue = $json;\n\nreturn {\n  json: {\n    issue: r.issue,\n    pr: {\n      title: `${issue.title} (#${r.issue})`,\n      head: r.branch,\n      base: 'main',\n      body: `${r.summary}\\n\\n---\\nBygget af fabrikken på branchen \\`${r.branch}\\` ` +\n            `på ${r.seconds} sekunder (${r.commits} commit(s)).\\n\\nCloses #${r.issue}`,\n    },\n  },\n};",
+        "mode": "runOnceForEachItem"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -320
+      ],
+      "id": "67dc9850-ee60-4cfe-b667-d1af3fcc42e4",
+      "name": "Byg pull request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/elaf0016/guldsmed-fabrik/pulls",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.pr) }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        -320
+      ],
+      "id": "bc2bd18d-a9b7-4b91-89c0-d71e5c0670be",
+      "name": "Lav pull request",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "edit",
+        "owner": {
+          "__rl": true,
+          "value": "elaf0016",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "guldsmed-fabrik",
+          "mode": "name"
+        },
+        "issueNumber": "={{ $json.issue }}",
+        "editFields": {
+          "labels": [
+            {
+              "label": "Waiting for you"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        -160
+      ],
+      "id": "a7afdbbd-8827-445e-a101-d22407194c4c",
+      "name": "Saet Waiting for you",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "createComment",
+        "owner": {
+          "__rl": true,
+          "value": "elaf0016",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "guldsmed-fabrik",
+          "mode": "name"
+        },
+        "issueNumber": "={{ $('Kun QUESTION').item.json.issue }}",
+        "body": "=🤖 **Agenten har et spørgsmål**\n\n{{ $('Kun QUESTION').item.json.summary }}\n\n---\nSvar i en kommentar. Så sætter fabrikken opgaven tilbage til **Approved**, og agenten starter igen med dit svar."
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        -160
+      ],
+      "id": "d3ce98e0-54e6-4c35-94cd-963599d8cae3",
+      "name": "Skriv spoergsmaal",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "edit",
+        "owner": {
+          "__rl": true,
+          "value": "elaf0016",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "guldsmed-fabrik",
+          "mode": "name"
+        },
+        "issueNumber": "={{ $json.issue }}",
+        "editFields": {
+          "labels": [
+            {
+              "label": "Stuck"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "585a7b43-ec7a-4892-876a-e03c8bb96e8e",
+      "name": "Saet Stuck",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "createComment",
+        "owner": {
+          "__rl": true,
+          "value": "elaf0016",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "guldsmed-fabrik",
+          "mode": "name"
+        },
+        "issueNumber": "={{ $('Kun STUCK').item.json.issue }}",
+        "body": "=🤖 **Fabrikken**\n\nAgenten gik i stå efter {{ $('Kun STUCK').item.json.seconds }} sekunder.\n\n<details><summary>Sidste output</summary>\n\n```\n{{ $('Kun STUCK').item.json.summary }}\n```\n</details>\n\nSæt labelen **Approved** for at prøve igen, eller luk issue'et."
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        0
+      ],
+      "id": "94fd11e7-a8cd-407c-a173-e06acff6f0f5",
+      "name": "Skriv stuck-kommentar",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "repository",
+        "owner": {
+          "__rl": true,
+          "value": "elaf0016",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "guldsmed-fabrik",
+          "mode": "name"
+        },
+        "returnAll": true,
+        "getRepositoryIssuesFilters": {
+          "labels": "Waiting for you",
+          "state": "open"
+        }
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        200
+      ],
+      "id": "71578bdc-d49e-4637-9f6e-8ba72385571f",
+      "name": "Hent Waiting for you",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ `https://api.github.com/repos/elaf0016/guldsmed-fabrik/issues/${$json.number}/comments` }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        200
+      ],
+      "id": "370d6396-d124-41a5-b0c0-2ffc4217639c",
+      "name": "Hent svar-kommentarer",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Gå kun videre med de opgaver, hvor DU har skrevet den nyeste kommentar.\n// Fabrikkens egne kommentarer starter altid med 🤖.\nconst opgaver = $('Hent Waiting for you').all();\n\nreturn $input.all().flatMap((item, i) => {\n  const kommentarer = JSON.parse(item.json.data || '[]');\n  const sidste = kommentarer[kommentarer.length - 1];\n  if (sidste && !sidste.body.startsWith('🤖')) {\n    return [{ json: opgaver[i].json }];\n  }\n  return [];\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        200
+      ],
+      "id": "63e461a5-174b-4b43-b77c-4b9552137753",
+      "name": "Har ejeren svaret?"
+    },
+    {
+      "parameters": {
+        "operation": "edit",
+        "owner": {
+          "__rl": true,
+          "value": "elaf0016",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "guldsmed-fabrik",
+          "mode": "name"
+        },
+        "issueNumber": "={{ $json.number }}",
+        "editFields": {
+          "labels": [
+            {
+              "label": "Approved"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        200
+      ],
+      "id": "6fa83383-ea02-4d1f-bfef-647f2ea5547c",
+      "name": "Saet Approved",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Hent resultater",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Hent Waiting for you",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hent resultater": {
+      "main": [
+        [
+          {
+            "node": "Kun DONE",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Kun QUESTION",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Kun STUCK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kun DONE": {
+      "main": [
+        [
+          {
+            "node": "Hent issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hent issue": {
+      "main": [
+        [
+          {
+            "node": "Byg pull request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Byg pull request": {
+      "main": [
+        [
+          {
+            "node": "Lav pull request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kun QUESTION": {
+      "main": [
+        [
+          {
+            "node": "Saet Waiting for you",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Saet Waiting for you": {
+      "main": [
+        [
+          {
+            "node": "Skriv spoergsmaal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kun STUCK": {
+      "main": [
+        [
+          {
+            "node": "Saet Stuck",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Saet Stuck": {
+      "main": [
+        [
+          {
+            "node": "Skriv stuck-kommentar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hent Waiting for you": {
+      "main": [
+        [
+          {
+            "node": "Hent svar-kommentarer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hent svar-kommentarer": {
+      "main": [
+        [
+          {
+            "node": "Har ejeren svaret?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Har ejeren svaret?": {
+      "main": [
+        [
+          {
+            "node": "Saet Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

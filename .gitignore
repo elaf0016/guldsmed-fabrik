@@ -1,1 +1,4 @@
 .idea/
+runner/logs/
+__pycache__/
+runner/.runner-token
