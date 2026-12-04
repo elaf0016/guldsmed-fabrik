@@ -121,6 +121,15 @@ a.smykke:focus-visible .smykke-navn {
   font-weight: bold;
 }
 
+.sidefod {
+  padding: 1rem 1rem 4.5rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #6b6b6b;
+}
+
+.sidefod p { margin: 0; }
+
 #chat-knap {
   position: fixed;
   right: 1rem;
