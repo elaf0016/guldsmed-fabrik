@@ -38,13 +38,12 @@ WORK_DIR = Path(os.environ.get("WORK_DIR", Path.home() / "fabrik-runner" / "guld
 LOG_DIR = Path(__file__).parent / "logs"
 TIMEOUT_SECONDS = 30 * 60  # Lasses regel: en opgave må højst køre i 30 minutter
 
-# Agenten må kun læse, ændre filer og committe. Den må ikke pushe eller lave PR'er,
-# det gør runneren og n8n. git add er begrænset til shop/.
+# Agenten må kun læse issues og ændre filer. Den må ikke committe, pushe eller lave PR'er:
+# runneren committer selv (kun shop/), og n8n laver pull requesten.
 ALLOWED_TOOLS = [
     "Read", "Glob", "Grep", "Edit", "Write",
     "Bash(gh issue view:*)",
     "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)",
-    "Bash(git add shop:*)", "Bash(git add shop/*)", "Bash(git commit:*)",
     "Bash(ls:*)",
 ]
 
@@ -59,10 +58,9 @@ Regler:
 - Tjek dit arbejde mod acceptkriterierne
 
 Når du er færdig:
-1. Commit på den branch, du står på (kun filer i shop/)
-2. Push IKKE og lav IKKE en pull request. Det gør fabrikken.
-3. Skriv en kort opsummering af, hvad du har lavet (den bruges i pull requesten)
-4. Den allersidste linje skal være præcis et af ordene: DONE, QUESTION eller STUCK
+1. Commit, push eller lav IKKE en pull request. Det gør fabrikken.
+2. Skriv en kort opsummering af, hvad du har lavet (den bruges i commit og pull request)
+3. Den allersidste linje skal være præcis et af ordene: DONE, QUESTION eller STUCK
 """
 
 lock = threading.Lock()
@@ -128,13 +126,27 @@ def run_task(issue):
             status = "STUCK"
         log_lines.append(output)
 
-        new_commits = git("rev-list", "--count", f"{before}..HEAD").stdout.strip() or "0"
-        result["commits"] = int(new_commits)
+        # Runneren tjekker selv, hvilke filer agenten har ændret. Alt uden for shop/ stoppes,
+        # så agenten aldrig kan ændre fabrikken (workflows, prompt, runner) via en pull request.
+        changed = [line[3:].strip('"') for line in
+                   git("status", "--porcelain", "--untracked-files=all").stdout.splitlines()]
+        result["files"] = changed
+        outside = [f for f in changed if not f.startswith("shop/")]
+        if status == "DONE" and outside:
+            status = "STUCK"
+            output += "\n[runner] Ændringer uden for shop/ er ikke tilladt: " + ", ".join(outside)
 
-        # Stol ikke blindt på agenten: DONE uden nye commits er ikke færdigt
+        # Runneren committer selv, og kun shop/
+        if status == "DONE":
+            git("add", "--", "shop/")
+            first_line = next((l.strip("#* ") for l in proc.stdout.splitlines() if l.strip()), "")
+            git("commit", "-m", f"Issue #{issue}: {first_line[:70]}", "-m", proc.stdout.strip()[-3000:])
+        result["commits"] = int(git("rev-list", "--count", f"{before}..HEAD").stdout.strip() or "0")
+
+        # Stol ikke blindt på agenten: DONE uden ændringer er ikke færdigt
         if status == "DONE" and result["commits"] == 0:
             status = "STUCK"
-            output += "\n[runner] Agenten skrev DONE, men lavede ingen commits."
+            output += "\n[runner] Agenten skrev DONE, men ændrede ingen filer i shop/."
 
         if status == "DONE":
             push = git("push", "-u", "origin", branch)
