@@ -229,3 +229,230 @@ a.smykke:focus-visible .smykke-navn {
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
+
+/* ------------------------------------------------------------------
+   Forsiden (#16) — alt herunder gælder kun <body class="forside">,
+   så produktsiderne ser ud som før.
+   ------------------------------------------------------------------ */
+
+.forside .ikon-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.forside .ikon {
+  width: 2.5rem;
+  height: 2.5rem;
+  color: #b8912f;
+  flex-shrink: 0;
+}
+
+.forside h1,
+.forside h2,
+.forside h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+}
+
+.forside .guldlinje {
+  display: block;
+  width: 4rem;
+  height: 1px;
+  margin: 1rem auto 1.5rem;
+  background: #b8912f;
+}
+
+/* Velkomstfelt */
+.forside .velkomst {
+  padding: 4rem 1.5rem;
+  background: #2b2b2b;
+}
+
+.forside .velkomst-ramme {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 3.5rem 1.5rem;
+  border: 1px solid rgba(232, 198, 106, 0.55);
+  outline: 1px solid rgba(232, 198, 106, 0.2);
+  outline-offset: 0.5rem;
+}
+
+.forside .velkomst h1 {
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  letter-spacing: 0.25em;
+  margin-right: -0.25em; /* udligner afstanden efter sidste bogstav */
+  color: #e8c66a;
+}
+
+.forside .velkomst .guldlinje { background: #e8c66a; }
+
+.forside .velkomst-slogan {
+  margin: 0 0 2rem;
+  font-size: 1.15rem;
+  font-style: italic;
+  color: #fbf8f2;
+}
+
+.forside .knap {
+  display: inline-block;
+  padding: 0.85rem 2rem;
+  border: 1px solid #e8c66a;
+  color: #e8c66a;
+  text-decoration: none;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-size: 0.85rem;
+  transition: background 0.25s, color 0.25s;
+}
+
+.forside .knap:hover,
+.forside .knap:focus-visible {
+  background: #e8c66a;
+  color: #2b2b2b;
+}
+
+/* Indhold */
+.forside main {
+  max-width: 64rem;
+  padding: 4rem 1.5rem;
+}
+
+.forside main > section { margin-bottom: 4rem; }
+
+.forside main h2 {
+  margin: 0;
+  text-align: center;
+  font-size: 1.6rem;
+}
+
+.forside .intro > p {
+  max-width: 36rem;
+  margin: 0 auto;
+  text-align: center;
+  line-height: 1.7;
+}
+
+/* Tre kendetegn */
+.forside .kendetegn {
+  list-style: none;
+  margin: 3rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.5rem;
+}
+
+.forside .kendetegn li {
+  padding: 2rem 1.5rem;
+  text-align: center;
+  background: #fff;
+  border: 1px solid #e6dcc6;
+  border-top: 2px solid #b8912f;
+}
+
+.forside .kendetegn h3 {
+  margin: 1rem 0 0.5rem;
+  font-size: 0.95rem;
+  color: #2b2b2b;
+}
+
+.forside .kendetegn p {
+  margin: 0;
+  color: #6b6b6b;
+  line-height: 1.6;
+}
+
+/* Filter */
+.forside .filter {
+  justify-content: center;
+  gap: 1.5rem;
+  margin: 0 0 2.5rem;
+}
+
+.forside .filter-felt label {
+  font-weight: normal;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+
+.forside .filter-felt select {
+  min-width: 12rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0;
+  border-color: #d9c9a3;
+}
+
+.forside .filter-felt select:focus-visible {
+  outline: 1px solid #b8912f;
+  outline-offset: 2px;
+}
+
+/* Smykker som kort i et gitter */
+.forside .kategori h3 {
+  margin: 2.5rem 0 1rem;
+  padding-bottom: 0.5rem;
+  font-size: 0.95rem;
+  border-bottom: 1px solid #e6dcc6;
+}
+
+.forside .smykke-liste {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1.5rem;
+}
+
+.forside .smykke {
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  padding: 2rem 1.25rem 1.75rem;
+  text-align: center;
+  background: #fff;
+  border: 1px solid #e6dcc6;
+  transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+}
+
+.forside .smykke-ikon {
+  width: 4rem;
+  height: 4rem;
+  margin-bottom: 0.5rem;
+}
+
+.forside .smykke-pris {
+  margin-top: auto;
+  font-weight: normal;
+  color: #b8912f;
+  letter-spacing: 0.05em;
+}
+
+.forside a.smykke:hover,
+.forside a.smykke:focus-visible {
+  transform: translateY(-4px);
+  border-color: #b8912f;
+  box-shadow: 0 10px 24px rgba(43, 43, 43, 0.08);
+}
+
+.forside a.smykke:hover .smykke-navn,
+.forside a.smykke:focus-visible .smykke-navn { text-decoration: none; }
+
+.forside .ingen-smykker { text-align: center; }
+
+.forside .sidefod {
+  border-top: 1px solid #e6dcc6;
+  padding-top: 2rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .forside .knap,
+  .forside .smykke { transition: none; }
+
+  .forside a.smykke:hover,
+  .forside a.smykke:focus-visible { transform: none; }
+}

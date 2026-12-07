@@ -6,20 +6,75 @@
   <title>Guldsmeden</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <header>
-    <h1>Guldsmeden</h1>
-    <p>Håndlavede smykker i guld og sølv</p>
+<body class="forside">
+  <!-- Stregtegnede ikoner, genbruges med <use> længere nede på siden -->
+  <svg class="ikon-defs" aria-hidden="true" focusable="false">
+    <symbol id="ikon-ring" viewBox="0 0 48 48">
+      <circle cx="24" cy="30" r="12" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M18 12 L24 6 L30 12 L24 18 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ikon-halskaede" viewBox="0 0 48 48">
+      <path d="M8 6 C8 24 16 32 24 32 C32 32 40 24 40 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M24 32 L24 35" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M24 35 L29 40 L24 46 L19 40 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ikon-oerering" viewBox="0 0 48 48">
+      <path d="M24 4 C20 4 19 10 24 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="24" cy="29" r="15" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <circle cx="24" cy="14" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    </symbol>
+    <symbol id="ikon-haand" viewBox="0 0 48 48">
+      <path d="M12 40 L12 22 C12 19 16 19 16 22 L16 12 C16 9 20 9 20 12 L20 10 C20 7 24 7 24 10 L24 12 C24 9 28 9 28 12 L28 16 C28 13 32 13 32 16 L32 30 C32 36 28 40 22 40 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M38 6 L38 14 M34 10 L42 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ikon-diamant" viewBox="0 0 48 48">
+      <path d="M8 18 L16 8 L32 8 L40 18 L24 42 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M8 18 L40 18 M16 8 L20 18 L24 42 L28 18 L32 8 M20 18 L24 8 L28 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ikon-samtale" viewBox="0 0 48 48">
+      <path d="M6 10 L34 10 L34 30 L18 30 L10 37 L10 30 L6 30 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M38 18 L42 18 L42 36 L38 36 L38 42 L31 36 L22 36 L22 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M13 18 L27 18 M13 23 L23 23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </symbol>
+  </svg>
+
+  <header class="velkomst">
+    <div class="velkomst-ramme">
+      <h1>Guldsmeden</h1>
+      <span class="guldlinje" aria-hidden="true"></span>
+      <p class="velkomst-slogan">Håndlavede smykker i guld og sølv</p>
+      <a class="knap" href="#smykker">Se vores smykker</a>
+    </div>
   </header>
 
   <main>
-    <section>
-      <h2>Velkommen</h2>
+    <section class="intro" aria-labelledby="intro-titel">
+      <h2 id="intro-titel">Velkommen</h2>
+      <span class="guldlinje" aria-hidden="true"></span>
       <p>Har du spørgsmål om åbningstider, adresse eller telefonnummer? Spørg vores chatbot nederst i hjørnet.</p>
+
+      <ul class="kendetegn">
+        <li>
+          <svg class="ikon" aria-hidden="true" focusable="false"><use href="#ikon-haand"/></svg>
+          <h3>Håndlavet</h3>
+          <p>Hvert smykke er formet i hånden.</p>
+        </li>
+        <li>
+          <svg class="ikon" aria-hidden="true" focusable="false"><use href="#ikon-diamant"/></svg>
+          <h3>Guld og sølv</h3>
+          <p>Smykker i ædle metaller.</p>
+        </li>
+        <li>
+          <svg class="ikon" aria-hidden="true" focusable="false"><use href="#ikon-samtale"/></svg>
+          <h3>Personlig rådgivning</h3>
+          <p>Vi hjælper dig med at finde det rigtige smykke.</p>
+        </li>
+      </ul>
     </section>
 
     <section id="smykker" aria-labelledby="smykker-titel">
       <h2 id="smykker-titel">Vores smykker</h2>
+      <span class="guldlinje" aria-hidden="true"></span>
 
       <form id="filter" class="filter">
         <div class="filter-felt">
@@ -45,24 +100,24 @@
       <div class="kategori" data-kategori="ringe">
         <h3>Ringe</h3>
         <ul class="smykke-liste">
-          <li data-pris="4995"><a class="smykke" href="produkter/guldring-med-diamant.html"><span class="smykke-navn">Guldring med diamant</span> <span class="smykke-pris">4.995 kr.</span></a></li>
-          <li data-pris="895"><a class="smykke" href="produkter/flettet-soelvring.html"><span class="smykke-navn">Flettet sølvring</span> <span class="smykke-pris">895 kr.</span></a></li>
+          <li data-pris="4995"><a class="smykke" href="produkter/guldring-med-diamant.html"><svg class="ikon smykke-ikon" aria-hidden="true" focusable="false"><use href="#ikon-ring"/></svg> <span class="smykke-navn">Guldring med diamant</span> <span class="smykke-pris">4.995 kr.</span></a></li>
+          <li data-pris="895"><a class="smykke" href="produkter/flettet-soelvring.html"><svg class="ikon smykke-ikon" aria-hidden="true" focusable="false"><use href="#ikon-ring"/></svg> <span class="smykke-navn">Flettet sølvring</span> <span class="smykke-pris">895 kr.</span></a></li>
         </ul>
       </div>
 
       <div class="kategori" data-kategori="halskaeder">
         <h3>Halskæder</h3>
         <ul class="smykke-liste">
-          <li data-pris="3495"><a class="smykke" href="produkter/pansersnoet-guldhalskaede.html"><span class="smykke-navn">Pansersnoet guldhalskæde</span> <span class="smykke-pris">3.495 kr.</span></a></li>
-          <li data-pris="1295"><a class="smykke" href="produkter/soelvhalskaede-med-hjerte.html"><span class="smykke-navn">Sølvhalskæde med hjerte</span> <span class="smykke-pris">1.295 kr.</span></a></li>
+          <li data-pris="3495"><a class="smykke" href="produkter/pansersnoet-guldhalskaede.html"><svg class="ikon smykke-ikon" aria-hidden="true" focusable="false"><use href="#ikon-halskaede"/></svg> <span class="smykke-navn">Pansersnoet guldhalskæde</span> <span class="smykke-pris">3.495 kr.</span></a></li>
+          <li data-pris="1295"><a class="smykke" href="produkter/soelvhalskaede-med-hjerte.html"><svg class="ikon smykke-ikon" aria-hidden="true" focusable="false"><use href="#ikon-halskaede"/></svg> <span class="smykke-navn">Sølvhalskæde med hjerte</span> <span class="smykke-pris">1.295 kr.</span></a></li>
         </ul>
       </div>
 
       <div class="kategori" data-kategori="oereringe">
         <h3>Øreringe</h3>
         <ul class="smykke-liste">
-          <li data-pris="2495"><a class="smykke" href="produkter/guldcreoler.html"><span class="smykke-navn">Guldcreoler</span> <span class="smykke-pris">2.495 kr.</span></a></li>
-          <li data-pris="849"><a class="smykke" href="produkter/soelvoereringe-med-perle.html"><span class="smykke-navn">Sølvøreringe med perle</span> <span class="smykke-pris">849 kr.</span></a></li>
+          <li data-pris="2495"><a class="smykke" href="produkter/guldcreoler.html"><svg class="ikon smykke-ikon" aria-hidden="true" focusable="false"><use href="#ikon-oerering"/></svg> <span class="smykke-navn">Guldcreoler</span> <span class="smykke-pris">2.495 kr.</span></a></li>
+          <li data-pris="849"><a class="smykke" href="produkter/soelvoereringe-med-perle.html"><svg class="ikon smykke-ikon" aria-hidden="true" focusable="false"><use href="#ikon-oerering"/></svg> <span class="smykke-navn">Sølvøreringe med perle</span> <span class="smykke-pris">849 kr.</span></a></li>
         </ul>
       </div>
 
