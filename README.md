@@ -18,7 +18,9 @@ flowchart LR
   GH <-- "henter issues hvert 1-2 min,<br/>sætter labels, skriver kommentarer, laver PR" --> N8N
   N8N -- "omskriv opgave" --> OL
   N8N <-- "HTTP: POST /tasks, GET /results<br/>(X-Runner-Token)" --> R
-  R -- "starter med issue-nummeret,<br/>30 min grænse" --> AG
+  R -- "starter med opgaven,<br/>30 min grænse" --> AG
+  T["Testcontainer<br/>uden netværk"]
+  R -- "kører shop/tests/" --> T
   R -- "git push branch issue-N" --> GH
 ```
 
@@ -41,8 +43,9 @@ flowchart TD
   AP -->|én ad gangen| B["Building<br/>runner + agent på branch issue-N"]
   B -->|agenten spørger| W["Waiting for you<br/>jeg svarer i en kommentar"]
   W -->|n8n ser mit svar| AP
-  B -->|fejl eller over 30 min| S["Stuck<br/>jeg prøver igen eller lukker"]
+  B -->|fejl, røde tests eller over 30 min| S["Stuck<br/>jeg prøver igen eller lukker"]
   S -->|Approved igen| AP
+  S -->|luk issue| D
   B -->|fabrikken laver PR| QA["Your QA<br/>jeg tjekker pull requesten"]
   QA -->|merge| D["Done"]
   QA -->|send tilbage med kommentar| AP
@@ -56,11 +59,12 @@ flowchart TD
 | `Approved` | **kun mig** | Godkendt, venter på at blive bygget |
 | `Building` | n8n | Runneren og agenten arbejder |
 | `Waiting for you` | n8n | Agenten har et spørgsmål på issue'et |
-| `Stuck` | n8n | Agenten fejlede eller brugte over 30 minutter |
+| `Stuck` | n8n | Agenten fejlede, testene fejlede, eller der gik over 30 minutter |
 | `Your QA` | n8n | Der er en pull request, som jeg skal tjekke |
-| `Done` | n8n | Pull requesten er merged |
+| `Done` | n8n | Pull requesten er merged, eller issue'et er lukket |
+| `Flagged` | n8n | Ekstra advarsel sammen med `Your QA`: agenten har ændret eksisterende tests |
 
-Fabrikkens egne kommentarer starter altid med 🤖. Sådan kan n8n se forskel på mine svar og fabrikkens beskeder, selv om de skrives med samme GitHub-konto.
+Repository'et er offentligt, så alle kan oprette issues og kommentere. Fabrikken tager derfor kun imod issues og kommentarer fra ejerens konto. Fabrikken skriver med samme konto, og dens egne kommentarer starter altid med 🤖, så n8n kan skelne dem fra ejerens svar.
 
 ## n8n-workflows
 
@@ -68,8 +72,8 @@ Fabrikkens egne kommentarer starter altid med 🤖. Sådan kan n8n se forskel p�
 |---|---|---|
 | [`1-refine.json`](factory/n8n/1-refine.json) | hvert 2. min | `Ideas` → `Refining` → AI-trin → kommentar → `Ready for approval`. Ser også mine svar på opgaver i `Ready for approval` og sender dem tilbage til `Refining` |
 | [`2-start-task.json`](factory/n8n/2-start-task.json) | hvert 2. min | Hvis intet er i `Building`: tager den ældste `Approved`, sender den til runneren og sætter `Building` |
-| [`3-track-prs.json`](factory/n8n/3-track-prs.json) | hvert 2. min | Åben PR fra `issue-N` → `Your QA`. Merged PR → `Done` |
-| [`4-hent-resultater.json`](factory/n8n/4-hent-resultater.json) | hvert minut | Henter runnerens resultater: `DONE` → laver PR, `QUESTION` → spørgsmål på issue'et + `Waiting for you`, `STUCK` → `Stuck`. Ser også mine svar på `Waiting for you` → `Approved` |
+| [`3-track-prs.json`](factory/n8n/3-track-prs.json) | hvert 2. min | Merged PR fra `issue-N` eller lukket issue → `Done` |
+| [`4-hent-resultater.json`](factory/n8n/4-hent-resultater.json) | hvert minut | Henter runnerens resultater: `DONE` → laver PR med testresultatet + `Your QA`, `QUESTION` → spørgsmål på issue'et + `Waiting for you`, `STUCK` → `Stuck`. Ser også ejerens svar på `Waiting for you` → `Approved` |
 
 Workflows ligger som JSON i repository'et og importeres i n8n i hånden efter review.
 
@@ -77,31 +81,36 @@ Workflows ligger som JSON i repository'et og importeres i n8n i hånden efter re
 
 | Hvad | Hvordan |
 |---|---|
-| Kun jeg godkender | Kun jeg sætter `Approved`. Intet merges til `main` uden min review. |
+| Kun ejeren godkender | AI-trinnet og agenten kan ikke sætte `Approved`. Svarer ejeren på agentens spørgsmål, fortsætter den allerede godkendte opgave. Intet kommer på `main` uden en merge i hånden. |
+| Fremmede kan ikke styre fabrikken | Workflows og runner sorterer issues og kommentarer fra andre konti fra, før AI-trinnet eller agenten ser dem |
 | Agenten må kun ændre `shop/` | Står i opgaven, og runneren tjekker selv de ændrede filer og stopper med `STUCK`, hvis noget uden for `shop/` er ændret |
 | Agenten må ikke committe, pushe eller lave PR'er | Runneren committer kun `shop/` og pusher. n8n laver pull requesten. |
-| Begrænsede værktøjer | Agenten må læse og skrive filer og læse issues og git-status. Ingen andre shell-kommandoer. |
+| Begrænsede værktøjer | Agenten har kun filværktøjer i runnerens arbejdsmappe (`--restricted`): ingen shell og intet internetopslag |
 | Én opgave ad gangen | Både workflow 2 og runneren afviser en ny opgave, mens en anden bygges |
 | 30 minutters grænse | Runneren stopper agenten og melder `STUCK` |
-| Stol ikke på `DONE` | `DONE` uden ændringer i `shop/` bliver til `STUCK` |
+| Stol ikke på `DONE` | Runneren tjekker, at der er ændringer, og kører selv testene. Ellers `STUCK`. Det rigtige testresultat står i pull requesten. |
+| Ny kode kører ikke på maskinen | Testene kører i en container uden netværk og med skrivebeskyttet kode |
+| Nedbrud | Runneren gemmer sin tilstand. Stopper den midt i en opgave, melder den `STUCK`, når den starter igen. |
 | Runneren kan kun kaldes af n8n | Lytter kun på `127.0.0.1` og kræver headeren `X-Runner-Token` |
 | Ingen hemmeligheder i git | GitHub-nøgle og runner-token ligger kun i n8n's credentials og i `runner/.runner-token` (gitignored) |
-| Runnerens egen kopi | Runneren arbejder i `~/fabrik-runner/`, ikke i min arbejdsmappe |
+| Runnerens egen kopi | Runneren arbejder i `~/fabrik-runner/`, ikke i udviklerens arbejdsmappe |
+
+**Kendt begrænsning:** Agenten er begrænset af CLI'ens egne regler, men kører ikke i sin egen container på et lukket netværk.
 
 ## Kørte opgaver
 
 | Issue | Opgave | Måde | Resultat |
 |---|---|---|---|
 | #1 | Chatbot om åbningstider | Basic A | Done. Agenten spurgte om åbningstiderne. |
-| #3 | Smykker med priser | Basic A | Done. Mit svar i en kommentar blev brugt af AI-trinnet. |
+| #3 | Smykker med priser | Basic A | Done. Svaret i en kommentar blev brugt af AI-trinnet. |
 | #5 | Produktside for hvert smykke | Basic A | Done |
 | #6 | Filtrér på kategori og pris | Basic A | Done |
 | #7 | Adresse og telefon i chatbotten | Basic A | Første PR afvist i QA ("ring" blev forvekslet med telefon), rettet i anden PR |
 | #12 | Sidefod på alle sider | Basic B | Done, 58 sekunder, helt automatisk |
 | #13 | Årstal i bunden af forsiden | Basic B | Done, 25 sekunder, helt automatisk |
-| #16 | Gør forsiden pænere (bevidst vag) | Basic B | `QUESTION` efter 24 s → mit svar → `Approved` → `STUCK` (agenten måtte ikke committe) → runneren rettet, så den selv committer → `DONE` efter 98 s |
+| #16 | Gør forsiden pænere (bevidst vag) | Basic B | `QUESTION` efter 24 s → svar i en kommentar → `Approved` → `STUCK` (agenten måtte ikke committe) → runneren rettet, så den selv committer → `DONE` efter 98 s |
 
-Agentens afsluttende svar for hver kørsel ligger i [`docs/runs/`](docs/runs/).
+Agentens afsluttende svar for de fleste kørsler ligger i [`docs/runs/`](docs/runs/).
 
 ## Sådan køres fabrikken
 
@@ -120,6 +129,8 @@ Kræver Docker Desktop, Ollama, Python 3 og en coding agent CLI (`claude`) samt 
    ```
 6. **Opret et issue** med labelen `Ideas`
 
+Test af runnerens egne regler: `python -m unittest discover -s runner`
+
 ## Mappestruktur
 
 ```
@@ -129,6 +140,8 @@ factory/
   n8n/                      de fire workflows som JSON
 runner/
   runner.py                 runneren
+  test_runner.py            tests af runnerens regler (tidsgrænse, fremmede, nedbrud)
 docs/runs/                  agentens svar fra hver kørsel
 shop/                       det, fabrikken har bygget
+  tests/                    tests, som runneren kører før hver pull request
 ```

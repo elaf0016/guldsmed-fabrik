@@ -2,3 +2,4 @@
 runner/logs/
 __pycache__/
 runner/.runner-token
+runner/.runner-state.*

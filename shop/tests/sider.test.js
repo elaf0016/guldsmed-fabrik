@@ -1,0 +1,38 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const SHOP = path.join(__dirname, "..");
+const laes = (fil) => fs.readFileSync(path.join(SHOP, fil), "utf8");
+const forside = laes("index.html");
+const sider = ["index.html", ...fs.readdirSync(path.join(SHOP, "produkter"))
+  .filter((f) => f.endsWith(".html")).map((f) => `produkter/${f}`)];
+
+test("alle lokale links og filer på siderne findes", () => {
+  for (const side of sider) {
+    for (const [, sti] of laes(side).matchAll(/(?:href|src)="([^"#]+)[^"]*"/g)) {
+      if (/^(https?:|mailto:|tel:|data:)/.test(sti)) continue;
+      assert.ok(fs.existsSync(path.join(SHOP, path.dirname(side), sti)), `${side} peger på ${sti}`);
+    }
+  }
+});
+
+test("prisen på forsiden passer med filteret og produktsiden", () => {
+  const smykker = [...forside.matchAll(/<li[^>]*data-pris="(\d+)"[\s\S]*?<\/li>/g)];
+  assert.ok(smykker.length > 0, "ingen smykker på forsiden");
+  for (const [html, pris] of smykker) {
+    const vist = pris.replace(/\B(?=(\d{3})+$)/g, ".") + " kr.";
+    assert.ok(html.includes(vist), `forsiden viser ikke ${vist}`);
+    assert.ok(laes(html.match(/href="(produkter\/[^"]+)"/)[1]).includes(vist), `produktsiden viser ikke ${vist}`);
+  }
+});
+
+test("alle sider har præcis én sidefod med kontaktoplysninger", () => {
+  for (const side of sider) {
+    const html = laes(side);
+    assert.strictEqual(html.match(/<footer/g)?.length, 1, side);
+    assert.ok(html.includes("Smykkevej 7, 2100 København Ø"), side);
+    assert.ok(html.includes("12 34 56 78"), side);
+  }
+});

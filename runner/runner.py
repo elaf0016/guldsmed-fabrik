@@ -1,8 +1,8 @@
-"""Runner til software-fabrikken (Basic B).
+"""Runner til software-fabrikken (Basic B + runnerens egne tjek).
 
 n8n kalder runneren over HTTP. Runneren gør kun det, n8n ikke kan:
-den laver en branch, starter coding agenten med opgaven, pusher branchen
-og husker resultatet (DONE, QUESTION eller STUCK), så n8n kan hente det.
+den laver en branch, starter coding agenten med opgaven, tjekker arbejdet,
+pusher branchen og husker resultatet (DONE, QUESTION eller STUCK).
 
 Start:   python runner/runner.py
 Fra n8n: http://host.docker.internal:8787
@@ -10,58 +10,77 @@ Fra n8n: http://host.docker.internal:8787
 Endpoints:
   GET  /health    -> {"ok": true, "busy": false}
   POST /tasks     -> body {"issue": 8}. Starter agenten i baggrunden og svarer med det samme.
-  GET  /results   -> færdige resultater, der ikke er hentet endnu (de fjernes, når de er hentet)
+  GET  /results   -> færdige resultater, der ikke er hentet endnu (de fjernes, når de er sendt)
 
 Indstillinger (miljøvariabler):
-  RUNNER_TOKEN  n8n skal sende headeren X-Runner-Token med samme værdi.
-                Er den ikke sat, læses den fra runner/.runner-token (som ikke er i git).
-  REPO_URL      repository'et, agenten arbejder i
-  WORK_DIR      runnerens egen kopi af repository'et (ikke din egen arbejdsmappe)
+  RUNNER_TOKEN    n8n skal sende headeren X-Runner-Token med samme værdi.
+                  Er den ikke sat, læses den fra runner/.runner-token (som ikke er i git).
+  REPO            repository'et, fx elaf0016/guldsmed-fabrik
+  OWNER           den eneste GitHub-bruger, fabrikken tager imod opgaver og svar fra
+  WORK_DIR        runnerens egen kopi af repository'et (ikke din egen arbejdsmappe)
+  TIMEOUT_SECONDS hvor længe agenten må arbejde (standard 1800 = 30 minutter)
 """
 
 import datetime
 import json
 import os
-import re
 import shutil
 import subprocess
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+HERE = Path(__file__).parent
 PORT = int(os.environ.get("RUNNER_PORT", "8787"))
-TOKEN_FILE = Path(__file__).parent / ".runner-token"
+TOKEN_FILE = HERE / ".runner-token"
 TOKEN = os.environ.get("RUNNER_TOKEN") or (
     TOKEN_FILE.read_text(encoding="utf-8").strip() if TOKEN_FILE.exists() else "")
-REPO_URL = os.environ.get("REPO_URL", "https://github.com/elaf0016/guldsmed-fabrik.git")
+REPO = os.environ.get("REPO", "elaf0016/guldsmed-fabrik")
+OWNER = os.environ.get("OWNER", "elaf0016")
 WORK_DIR = Path(os.environ.get("WORK_DIR", Path.home() / "fabrik-runner" / "guldsmed-fabrik"))
-LOG_DIR = Path(__file__).parent / "logs"
-TIMEOUT_SECONDS = 30 * 60  # Lasses regel: en opgave må højst køre i 30 minutter
+LOG_DIR = HERE / "logs"
+STATE_FILE = Path(os.environ.get("STATE_FILE", HERE / ".runner-state.json"))
+TIMEOUT_SECONDS = int(os.environ.get("TIMEOUT_SECONDS", 30 * 60))
+TEST_TIMEOUT_SECONDS = 120
+TEST_IMAGE = os.environ.get("TEST_IMAGE", "n8nio/n8n:latest")  # har Node, og er her allerede
 
-# Agenten må kun læse issues og ændre filer. Den må ikke committe, pushe eller lave PR'er:
-# runneren committer selv (kun shop/), og n8n laver pull requesten.
-ALLOWED_TOOLS = [
-    "Read", "Glob", "Grep", "Edit", "Write",
-    "Bash(gh issue view:*)",
-    "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)",
-    "Bash(ls:*)",
-]
+FACTORY_MARK = "🤖"
+SPEC_MARK = "🤖 **AI-trin**"
 
-PROMPT = """Byg opgaven i GitHub-issue #{issue}. Læs den med: gh issue view {issue} --comments
-Din opgave er den NYESTE kommentar, der starter med "🤖 AI-trin". Læs også ejerens kommentarer
-(dem uden 🤖). De er en del af opgaven, og ejerens nyeste kommentar vinder.
+# --restricted fjerner shell og internet og holder filværktøjerne inde i arbejdsmappen.
+# Agenten kan altså kun læse og ændre filer. Den kan ikke committe, pushe eller lave PR'er.
+AGENT_TOOLS = ["Read", "Glob", "Grep", "Edit", "Write"]
+AGENT_FLAGS = ["--restricted", "--strict-mcp-config", "--no-session-persistence",
+               "--tools", ",".join(AGENT_TOOLS), "--allowedTools", ",".join(AGENT_TOOLS)]
 
-Regler:
+PROMPT = """Byg opgaven nedenfor. Den er GitHub-issue #{issue}: {title}
+
+=== OPGAVEN ===
+{spec}
+
+=== EJERENS KOMMENTARER (ældste først, den nyeste vinder) ===
+{answers}
+
+=== REGLER ===
 - Du må kun ændre filer i mappen shop/
 - Ingen nye biblioteker
 - Hvis noget er uklart, så gæt ikke: skriv dit spørgsmål, lav ingen ændringer, og slut med QUESTION
+- Skriv tests i shop/tests/ (filnavn slutter på .test.js, brug node:test og node:assert),
+  når opgaven kan testes. Ændr eller slet ikke eksisterende tests, medmindre opgaven kræver det.
+- Du kan ikke køre kode. Fabrikken kører selv alle tests bagefter.
 - Tjek dit arbejde mod acceptkriterierne
 
-Når du er færdig:
-1. Commit, push eller lav IKKE en pull request. Det gør fabrikken.
+=== NÅR DU ER FÆRDIG ===
+1. Fabrikken committer, pusher og laver pull requesten. Det skal du ikke.
 2. Skriv en kort opsummering af, hvad du har lavet (den bruges i commit og pull request)
 3. Den allersidste linje skal være præcis et af ordene: DONE, QUESTION eller STUCK
 """
+
+
+class TaskError(Exception):
+    """Opgaven kan ikke bygges. Teksten vises på issue'et."""
+
 
 lock = threading.Lock()
 current = None   # issue-nummeret, der bygges lige nu
@@ -72,108 +91,225 @@ def now():
     return datetime.datetime.now().isoformat(timespec="seconds")
 
 
-def git(*args):
-    return subprocess.run(["git", *args], cwd=WORK_DIR, capture_output=True,
-                          text=True, encoding="utf-8", errors="replace")
+# ------------------------------------------------------------------ tilstand på disk
+
+def save_state():
+    """Kaldes med låsen. Gemmes på disk, så et nedbrud ikke efterlader en opgave i Building."""
+    temp = STATE_FILE.with_suffix(".tmp")
+    temp.write_text(json.dumps({"current": current, "results": results}, ensure_ascii=False),
+                    encoding="utf-8")
+    temp.replace(STATE_FILE)
+
+
+def load_state():
+    """Ved start: en opgave, der var i gang, da runneren stoppede, bliver til STUCK."""
+    if not STATE_FILE.exists():
+        return
+    state = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+    results.extend(state["results"])
+    if state["current"] is not None:
+        issue = state["current"]
+        results.append({"issue": issue, "branch": f"issue-{issue}", "status": "STUCK", "seconds": 0,
+                        "commits": 0, "files": [], "flagged": [], "tests": "ikke kørt",
+                        "summary": "[runner] Runneren blev stoppet, mens opgaven blev bygget."})
+    with lock:
+        save_state()
+
+
+# ------------------------------------------------------------------ kommandoer
+
+def run(args, cwd=None, timeout=300):
+    return subprocess.run(args, cwd=cwd, capture_output=True, text=True, encoding="utf-8",
+                          errors="replace", timeout=timeout)
+
+
+def git(*args, check=True):
+    result = run(["git", "-c", "core.quotePath=false", *args], cwd=WORK_DIR)
+    if check and result.returncode != 0:
+        raise TaskError(f"git {args[0]} fejlede: {result.stderr.strip()[-500:]}")
+    return result
+
+
+def kill_tree(proc):
+    """Stop agenten og alle de processer, den har startet."""
+    if sys.platform == "win32":
+        run(["taskkill", "/PID", str(proc.pid), "/T", "/F"])
+    else:
+        proc.kill()
+
+
+def run_agent(command, prompt, timeout):
+    """Returnerer (output, exit-kode). Exit-koden er None, hvis tiden løb ud."""
+    proc = subprocess.Popen(command, cwd=WORK_DIR, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+    try:
+        output, _ = proc.communicate(prompt, timeout=timeout)
+        return output, proc.returncode
+    except subprocess.TimeoutExpired:
+        kill_tree(proc)
+        output, _ = proc.communicate()
+        return output, None
+
+
+# ------------------------------------------------------------------ opgaven
+
+def gh_json(path):
+    result = run(["gh", "api", "--paginate", "--slurp", path])
+    if result.returncode != 0:
+        raise TaskError(f"Kunne ikke læse fra GitHub: {result.stderr.strip()[-500:]}")
+    return json.loads(result.stdout)
+
+
+def build_prompt(issue, data, comments):
+    """Repository'et er offentligt, så alle kan kommentere. Kun ejerens konto tæller
+    (fabrikken skriver med samme konto og starter altid med 🤖)."""
+    if data["user"]["login"] != OWNER:
+        raise TaskError(f"Issue #{issue} er ikke skrevet af {OWNER}, så det bliver ikke bygget.")
+    trusted = [c["body"] for c in comments if c["user"]["login"] == OWNER]
+    specs = [body for body in trusted if body.startswith(SPEC_MARK)]
+    if not specs:
+        raise TaskError("Der er ingen opgave fra AI-trinnet på issue'et.")
+    answers = [body for body in trusted if not body.startswith(FACTORY_MARK)]
+    return PROMPT.format(issue=issue, title=data["title"], spec=specs[-1],
+                         answers="\n\n---\n\n".join(answers) or "(ingen)")
+
+
+def fetch_prompt(issue):
+    data = gh_json(f"repos/{REPO}/issues/{issue}")[0]
+    pages = gh_json(f"repos/{REPO}/issues/{issue}/comments?per_page=100")
+    return build_prompt(issue, data, [c for page in pages for c in page])
 
 
 def prepare_branch(branch):
     """Sørg for, at runnerens kopi står på branch, bygget oven på den nyeste main."""
     if not (WORK_DIR / ".git").exists():
         WORK_DIR.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["git", "clone", REPO_URL, str(WORK_DIR)], check=True)
-    git("fetch", "origin")
+        clone = run(["git", "clone", f"https://github.com/{REPO}.git", str(WORK_DIR)])
+        if clone.returncode != 0:
+            raise TaskError(f"git clone fejlede: {clone.stderr.strip()[-500:]}")
+    git("fetch", "--prune", "origin")
     git("reset", "--hard")
     git("clean", "-fd")
-    if git("rev-parse", "--verify", f"origin/{branch}").returncode == 0:
+    if git("rev-parse", "--verify", f"origin/{branch}", check=False).returncode == 0:
         # Opgaven er sendt tilbage: fortsæt på den eksisterende branch
         git("checkout", "-B", branch, f"origin/{branch}")
+        if git("merge", "--no-edit", "origin/main", check=False).returncode != 0:
+            git("merge", "--abort", check=False)
+            raise TaskError(f"{branch} har konflikter med main. Løs dem i hånden.")
     else:
-        git("checkout", "-B", branch, "origin/main")
+        git("checkout", "--no-track", "-B", branch, "origin/main")
 
+
+# ------------------------------------------------------------------ runnerens egne tjek
 
 def find_status(output):
     """Agenten slutter med DONE, QUESTION eller STUCK. Alt andet tæller som STUCK."""
-    for line in reversed(output.strip().splitlines()):
-        word = line.strip().strip("*").upper()
-        if word in ("DONE", "QUESTION", "STUCK"):
-            return word
-        if line.strip():
-            break
-    return "STUCK"
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    word = lines[-1].strip("*`. ").upper() if lines else ""
+    return word if word in ("DONE", "QUESTION", "STUCK") else "STUCK"
+
+
+def outside_shop(files):
+    return [f for f in files if not f.startswith("shop/")]
+
+
+def changed_existing_tests(name_status):
+    """Tests, der fandtes i forvejen og er ændret, omdøbt eller slettet (ikke nye tests)."""
+    flagged = []
+    for line in name_status.splitlines():
+        kind, *paths = line.split("\t")
+        if kind != "A" and paths and paths[0].startswith(("shop/tests/", ".github/")):
+            flagged.append(paths[0])
+    return flagged
+
+
+def run_tests():
+    """Kør testene i en container uden netværk og med skrivebeskyttet kode.
+    Agentens kode kører altså aldrig direkte på maskinen. Returnerer (bestået, output)."""
+    if not list((WORK_DIR / "shop" / "tests").glob("*.test.js")):
+        return False, "Der er ingen tests i shop/tests/."
+    name = f"fabrik-test-{os.getpid()}"
+    try:
+        result = run(["docker", "run", "--rm", "--name", name, "--network", "none", "--read-only",
+                      "--cap-drop", "ALL", "--memory", "512m", "--pids-limit", "128",
+                      "-v", f"{WORK_DIR / 'shop'}:/shop:ro", "-w", "/shop", "--entrypoint", "sh",
+                      TEST_IMAGE, "-c", "node --test --test-reporter=spec tests/*.test.js"],
+                     timeout=TEST_TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired:
+        run(["docker", "kill", name])
+        return False, f"Testene blev stoppet efter {TEST_TIMEOUT_SECONDS} sekunder."
+    return result.returncode == 0, (result.stdout + result.stderr).strip()
+
+
+def build(issue, result, log):
+    """Byg opgaven. Udfylder result og kaster TaskError, hvis den går i stå."""
+    branch = result["branch"]
+    prompt = fetch_prompt(issue)
+    prepare_branch(branch)
+
+    output, code = run_agent([shutil.which("claude") or "claude", "-p", *AGENT_FLAGS],
+                             prompt, TIMEOUT_SECONDS)
+    log.append(output)
+    result["summary"] = output.strip()[-3000:]
+    if code is None:
+        raise TaskError(f"Agenten blev stoppet efter {TIMEOUT_SECONDS} sekunder.")
+    if code != 0:
+        raise TaskError(f"Agenten stoppede med fejlkode {code}.")
+    status = find_status(output)
+    if status == "STUCK":
+        raise TaskError("Agenten meldte STUCK eller sluttede uden DONE/QUESTION.")
+    if status == "QUESTION":
+        return "QUESTION"
+
+    # Stol ikke på agenten, når den siger DONE: tjek ændringerne og kør testene selv
+    git("add", "--all")
+    result["files"] = git("diff", "--cached", "--no-renames", "--name-only").stdout.splitlines()
+    if not result["files"]:
+        raise TaskError("Agenten skrev DONE, men ændrede ingen filer.")
+    if outside_shop(result["files"]):
+        raise TaskError("Ændringer uden for shop/ er ikke tilladt: "
+                        + ", ".join(outside_shop(result["files"])))
+
+    passed, test_output = run_tests()
+    log.append(test_output)
+    result["tests"] = test_output[-2500:]
+    if not passed:
+        raise TaskError("Testene fejlede, da runneren kørte dem:\n" + test_output[-1500:])
+
+    git("commit", "-m", f"Issue #{issue}: {result['title'][:60]}", "-m", output.strip()[-3000:])
+    result["commits"] = 1
+    result["flagged"] = changed_existing_tests(
+        git("diff", "--no-renames", "--name-status", "origin/main...HEAD").stdout)
+    git("push", "-u", "origin", branch)
+    return "DONE"
 
 
 def run_task(issue):
     global current
-    branch = f"issue-{issue}"
     started = datetime.datetime.now()
-    result = {"issue": issue, "branch": branch, "started": now()}
-    log_lines = []
+    result = {"issue": issue, "branch": f"issue-{issue}", "status": "STUCK", "started": now(),
+              "title": "", "commits": 0, "files": [], "flagged": [], "tests": "ikke kørt", "summary": ""}
+    log = []
     try:
-        prepare_branch(branch)
-        before = git("rev-parse", "HEAD").stdout.strip()
-        claude = shutil.which("claude") or "claude"
-        try:
-            proc = subprocess.run(
-                [claude, "-p", PROMPT.format(issue=issue), "--allowedTools", *ALLOWED_TOOLS],
-                cwd=WORK_DIR, capture_output=True, text=True, encoding="utf-8",
-                errors="replace", timeout=TIMEOUT_SECONDS)
-            output = proc.stdout + proc.stderr
-            status = find_status(proc.stdout) if proc.returncode == 0 else "STUCK"
-        except subprocess.TimeoutExpired as e:
-            output = (e.stdout or "") if isinstance(e.stdout, str) else ""
-            output += "\n[runner] Stoppet efter 30 minutter."
-            status = "STUCK"
-        log_lines.append(output)
-
-        # Runneren tjekker selv, hvilke filer agenten har ændret. Alt uden for shop/ stoppes,
-        # så agenten aldrig kan ændre fabrikken (workflows, prompt, runner) via en pull request.
-        changed = [line[3:].strip('"') for line in
-                   git("status", "--porcelain", "--untracked-files=all").stdout.splitlines()]
-        result["files"] = changed
-        outside = [f for f in changed if not f.startswith("shop/")]
-        if status == "DONE" and outside:
-            status = "STUCK"
-            output += "\n[runner] Ændringer uden for shop/ er ikke tilladt: " + ", ".join(outside)
-
-        # Runneren committer selv, og kun shop/
-        if status == "DONE":
-            git("add", "--", "shop/")
-            first_line = next((l.strip("#* ") for l in proc.stdout.splitlines() if l.strip()), "")
-            git("commit", "-m", f"Issue #{issue}: {first_line[:70]}", "-m", proc.stdout.strip()[-3000:])
-        result["commits"] = int(git("rev-list", "--count", f"{before}..HEAD").stdout.strip() or "0")
-
-        # Stol ikke blindt på agenten: DONE uden ændringer er ikke færdigt
-        if status == "DONE" and result["commits"] == 0:
-            status = "STUCK"
-            output += "\n[runner] Agenten skrev DONE, men ændrede ingen filer i shop/."
-
-        if status == "DONE":
-            push = git("push", "-u", "origin", branch)
-            log_lines.append(push.stdout + push.stderr)
-            if push.returncode != 0:
-                status = "STUCK"
-                output += "\n[runner] git push fejlede."
-
-        result["status"] = status
-        result["summary"] = output.strip()[-3000:]
+        result["title"] = gh_json(f"repos/{REPO}/issues/{issue}")[0]["title"]
+        result["status"] = build(issue, result, log)
     except Exception as e:  # runneren må aldrig gå ned på grund af én opgave
-        result["status"] = "STUCK"
-        result["summary"] = f"[runner] Fejl: {e}"
-        log_lines.append(repr(e))
-    finally:
-        result["finished"] = now()
-        result["seconds"] = int((datetime.datetime.now() - started).total_seconds())
-        LOG_DIR.mkdir(exist_ok=True)
-        log_file = LOG_DIR / f"{branch}-{started:%Y%m%d-%H%M%S}.log"
-        log_file.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n\n"
-                            + "\n".join(log_lines), encoding="utf-8")
-        result["log"] = log_file.name
-        with lock:
-            results.append(result)
-            current = None
-        print(f"[{now()}] {branch}: {result['status']} ({result['seconds']} s)")
+        result["summary"] = f"{result['summary']}\n\n[runner] {e}".strip()
+        log.append(repr(e))
+    result["finished"] = now()
+    result["seconds"] = int((datetime.datetime.now() - started).total_seconds())
+    with lock:
+        results.append(result)
+        current = None
+        save_state()
+    LOG_DIR.mkdir(exist_ok=True)
+    log_file = LOG_DIR / f"{result['branch']}-{started:%Y%m%d-%H%M%S}.log"
+    log_file.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n\n" + "\n".join(log),
+                        encoding="utf-8")
+    print(f"[{now()}] {result['branch']}: {result['status']} ({result['seconds']} s)", flush=True)
 
+
+# ------------------------------------------------------------------ HTTP
 
 class Handler(BaseHTTPRequestHandler):
     def send(self, code, data):
@@ -185,7 +321,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def authorized(self):
-        if TOKEN and self.headers.get("X-Runner-Token") != TOKEN:
+        if self.headers.get("X-Runner-Token") != TOKEN:
             self.send(401, {"error": "forkert eller manglende X-Runner-Token"})
             return False
         return True
@@ -197,9 +333,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send(200, {"ok": True, "busy": current is not None, "issue": current})
         elif self.path == "/results":
             with lock:
-                done = list(results)
-                results.clear()
-            self.send(200, done)
+                self.send(200, results)
+                results.clear()  # først når svaret er sendt
+                save_state()
         else:
             self.send(404, {"error": "ukendt sti"})
 
@@ -217,20 +353,25 @@ class Handler(BaseHTTPRequestHandler):
             self.send(400, {"error": 'body skal være {"issue": <nummer>}'})
             return
         with lock:
-            if current is not None:
-                # Kun én opgave ad gangen
-                self.send(409, {"error": f"bygger allerede issue #{current}"})
-                return
-            current = issue
+            # Kun én opgave ad gangen, og n8n skal have hentet det forrige resultat først
+            busy = current if current is not None else (results[0]["issue"] if results else None)
+            if busy is None:
+                current = issue
+                save_state()
+        if busy is not None:
+            self.send(409, {"error": f"er ikke færdig med issue #{busy}"})
+            return
         threading.Thread(target=run_task, args=(issue,), daemon=True).start()
         self.send(202, {"ok": True, "issue": issue, "branch": f"issue-{issue}"})
 
     def log_message(self, fmt, *args):
-        print(f"[{now()}] {self.address_string()} {fmt % args}")
+        print(f"[{now()}] {self.address_string()} {fmt % args}", flush=True)
 
 
 if __name__ == "__main__":
-    print(f"Runner lytter på http://127.0.0.1:{PORT} (arbejdsmappe: {WORK_DIR})")
     if not TOKEN:
-        print("Advarsel: RUNNER_TOKEN er ikke sat, så alle på din maskine kan starte opgaver.")
-    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+        sys.exit("Mangler RUNNER_TOKEN eller runner/.runner-token. Runneren starter ikke uden.")
+    server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    load_state()
+    print(f"Runner lytter på http://127.0.0.1:{PORT} (arbejdsmappe: {WORK_DIR})", flush=True)
+    server.serve_forever()

@@ -31,11 +31,19 @@
           "parameters": [
             {
               "name": "state",
-              "value": "all"
+              "value": "closed"
+            },
+            {
+              "name": "sort",
+              "value": "updated"
+            },
+            {
+              "name": "direction",
+              "value": "desc"
             },
             {
               "name": "per_page",
-              "value": "50"
+              "value": "100"
             }
           ]
         },
@@ -44,54 +52,18 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        384,
-        48
+        224,
+        0
       ],
-      "id": "2357096b-1219-4d96-b9cf-2d521fa3f431",
-      "name": "Hent PRs",
+      "id": "060d8425-2d32-4c93-b2a2-547dc80be345",
+      "name": "Hent merged PRs",
       "credentials": {
         "githubApi": {
           "id": "bcywBfkWCB8TbDm2",
           "name": "GitHub account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "resource": "repository",
-        "owner": {
-          "__rl": true,
-          "value": "elaf0016",
-          "mode": "name"
-        },
-        "repository": {
-          "__rl": true,
-          "value": "guldsmed-fabrik",
-          "mode": "name"
-        },
-        "returnAll": true,
-        "getRepositoryIssuesFilters": {
-          "labels": "Building",
-          "state": "open"
         }
       },
-      "type": "n8n-nodes-base.github",
-      "typeVersion": 1.1,
-      "position": [
-        608,
-        48
-      ],
-      "id": "27aeff07-ae96-4c6b-ac74-81fcc0804f38",
-      "name": "Hent Building",
-      "executeOnce": true,
-      "alwaysOutputData": true,
-      "webhookId": "18f71cf1-cba4-46b3-8f7e-99dcd0356670",
-      "credentials": {
-        "githubApi": {
-          "id": "bcywBfkWCB8TbDm2",
-          "name": "GitHub account"
-        }
-      }
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -108,40 +80,38 @@
         },
         "returnAll": true,
         "getRepositoryIssuesFilters": {
-          "labels": "Your QA",
+          "creator": "elaf0016",
           "state": "all"
         }
       },
       "type": "n8n-nodes-base.github",
       "typeVersion": 1.1,
       "position": [
-        832,
-        48
+        448,
+        0
       ],
-      "id": "9fabb412-8322-40fc-b764-10cae06a0952",
-      "name": "Hent Your QA",
-      "executeOnce": true,
-      "alwaysOutputData": true,
-      "webhookId": "a033339d-63bf-4365-9dbe-30870d54d2ff",
+      "id": "4f166f4f-3606-4e88-99dd-ded72d0acc79",
+      "name": "Hent issues",
       "credentials": {
         "githubApi": {
           "id": "bcywBfkWCB8TbDm2",
           "name": "GitHub account"
         }
-      }
+      },
+      "executeOnce": true
     },
     {
       "parameters": {
-        "jsCode": "// Find PR'en for hvert issue via branchnavnet issue-N\nconst prs = $('Hent PRs').all().map(i => i.json);\nconst building = $('Hent Building').all().map(i => i.json).filter(i => i.number);\nconst qa = $('Hent Your QA').all().map(i => i.json).filter(i => i.number);\n\nconst prFor = n => prs\n  .filter(p => p.head && p.head.ref === `issue-${n}`)\n  .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];\n\nconst ud = [];\n\n// Building -> Your QA, når der er en åben PR\nfor (const issue of building) {\n  const pr = prFor(issue.number);\n  if (pr && pr.state === 'open') {\n    ud.push({ json: {\n      number: issue.number,\n      label: 'Your QA',\n      state: 'open',\n      kommentar: `🤖 **Fabrikken**\\n\\nPull request #${pr.number} er klar til dit review: ${pr.html_url}\\n\\nMerge den, hvis den er god. Ellers luk den og sæt opgaven tilbage til **Approved** med en kommentar.`,\n    } });\n  }\n}\n\n// Your QA -> Done, når PR'en er merged\nfor (const issue of qa) {\n  const pr = prFor(issue.number);\n  if (pr && pr.merged_at) {\n    ud.push({ json: {\n      number: issue.number,\n      label: 'Done',\n      state: 'closed',\n      kommentar: `🤖 **Fabrikken**\\n\\nPull request #${pr.number} er merged. Opgaven er færdig.`,\n    } });\n  }\n}\n\nreturn ud;"
+        "jsCode": "// Done, når pull requesten er merged, eller når issue'et er lukket.\nconst TILSTANDE = ['Ideas', 'Refining', 'Ready for approval', 'Approved', 'Building',\n  'Waiting for you', 'Stuck', 'Your QA'];\n\n// Kun PR'er fra repository'ets egne branches, ikke fra andres forks\nconst merged = $('Hent merged PRs').all().map(i => i.json)\n  .filter(p => p.merged_at && p.head.repo && p.head.repo.full_name === 'elaf0016/guldsmed-fabrik');\n\nreturn $input.all().map(i => i.json).filter(i => i.number && !i.pull_request).flatMap(issue => {\n  const labels = issue.labels.map(l => l.name);\n  if (!labels.some(l => TILSTANDE.includes(l))) return []; // allerede Done, eller ikke en opgave\n\n  const pr = merged.find(p => p.head.ref === `issue-${issue.number}`);\n  const faerdig = issue.state === 'closed' || (labels.includes('Your QA') && pr);\n  if (!faerdig) return [];\n\n  return [{ json: {\n    number: issue.number,\n    kommentar: pr\n      ? `🤖 **Fabrikken**\\n\\nPull request #${pr.number} er merged. Opgaven er færdig.`\n      : '🤖 **Fabrikken**\\n\\nIssue\\'et er lukket uden en merged pull request. Opgaven er droppet.',\n  } }];\n});"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1056,
-        48
+        672,
+        0
       ],
-      "id": "2552e3b1-ec07-4af6-9d59-85629b69e277",
-      "name": "Bestem ny tilstand"
+      "id": "edaab210-7364-4ef7-b233-7b13af44c2ac",
+      "name": "Find faerdige"
     },
     {
       "parameters": {
@@ -160,21 +130,20 @@
         "editFields": {
           "labels": [
             {
-              "label": "={{ $json.label }}"
+              "label": "Done"
             }
           ],
-          "state": "={{ $json.state }}"
+          "state": "closed"
         }
       },
       "type": "n8n-nodes-base.github",
       "typeVersion": 1.1,
       "position": [
-        1280,
-        48
+        896,
+        0
       ],
-      "id": "487f5fba-bbff-459c-bd5e-96c0eda92ad7",
-      "name": "Saet label",
-      "webhookId": "f726847e-a85d-4918-ba79-d31fd886d6f8",
+      "id": "7a14d14c-9917-4226-8097-02ee61e5a6e8",
+      "name": "Saet Done",
       "credentials": {
         "githubApi": {
           "id": "bcywBfkWCB8TbDm2",
@@ -195,18 +164,17 @@
           "value": "guldsmed-fabrik",
           "mode": "name"
         },
-        "issueNumber": "={{ $('Bestem ny tilstand').item.json.number }}",
-        "body": "={{ $('Bestem ny tilstand').item.json.kommentar }}"
+        "issueNumber": "={{ $('Find faerdige').item.json.number }}",
+        "body": "={{ $('Find faerdige').item.json.kommentar }}"
       },
       "type": "n8n-nodes-base.github",
       "typeVersion": 1.1,
       "position": [
-        1504,
-        48
+        1120,
+        0
       ],
-      "id": "cd36e130-f661-4cfb-af1a-01da619257b1",
+      "id": "a6e2f771-db6f-432c-9b9b-822d8616092c",
       "name": "Skriv kommentar",
-      "webhookId": "49deefb3-bfff-4412-a264-bb071a3956e6",
       "credentials": {
         "githubApi": {
           "id": "bcywBfkWCB8TbDm2",
@@ -220,58 +188,47 @@
       "main": [
         [
           {
-            "node": "Hent PRs",
+            "node": "Hent merged PRs",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Hent PRs": {
+    "Hent merged PRs": {
       "main": [
         [
           {
-            "node": "Hent Building",
+            "node": "Hent issues",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Hent Building": {
+    "Hent issues": {
       "main": [
         [
           {
-            "node": "Hent Your QA",
+            "node": "Find faerdige",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Hent Your QA": {
+    "Find faerdige": {
       "main": [
         [
           {
-            "node": "Bestem ny tilstand",
+            "node": "Saet Done",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Bestem ny tilstand": {
-      "main": [
-        [
-          {
-            "node": "Saet label",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Saet label": {
+    "Saet Done": {
       "main": [
         [
           {

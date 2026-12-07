@@ -37,7 +37,8 @@
         "returnAll": true,
         "getRepositoryIssuesFilters": {
           "labels": "Ideas",
-          "state": "open"
+          "state": "open",
+          "creator": "elaf0016"
         }
       },
       "type": "n8n-nodes-base.github",
@@ -71,7 +72,8 @@
         "returnAll": true,
         "getRepositoryIssuesFilters": {
           "labels": "Ready for approval",
-          "state": "open"
+          "state": "open",
+          "creator": "elaf0016"
         }
       },
       "type": "n8n-nodes-base.github",
@@ -128,7 +130,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Gå kun videre med de opgaver, hvor DU har skrevet den nyeste kommentar.\n// Fabrikkens egne kommentarer starter altid med 🤖.\nconst opgaver = $('Hent Ready for approval').all();\n\nreturn $input.all().flatMap((item, i) => {\n  const kommentarer = JSON.parse(item.json.data || '[]');\n  const sidste = kommentarer[kommentarer.length - 1];\n  if (sidste && !sidste.body.startsWith('🤖')) {\n    return [{ json: opgaver[i].json }];\n  }\n  return [];\n});"
+        "jsCode": "// Gå kun videre med de opgaver, hvor DU har skrevet den nyeste kommentar.\n// Fabrikkens egne kommentarer starter altid med 🤖.\nconst opgaver = $('Hent Ready for approval').all();\n\nreturn $input.all().flatMap((item, i) => {\n  const kommentarer = JSON.parse(item.json.data || '[]')\n    .filter(k => k.user.login === 'elaf0016'); // alle kan kommentere, kun ejeren tæller\n  const sidste = kommentarer[kommentarer.length - 1];\n  if (sidste && !sidste.body.startsWith('🤖')) {\n    return [{ json: opgaver[i].json }];\n  }\n  return [];\n});"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -255,7 +257,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const prompt = $('Hent prompt').item.json.data;\nconst skabelon = $('Hent skabelon').item.json.data;\nconst issue = $('Saet Refining').item.json;\nconst kommentarer = JSON.parse($('Hent kommentarer').item.json.data || '[]');\n\n// AI-trinnets seneste version og dine svar (alle kommentarer uden 🤖)\nconst forrige = kommentarer.filter(k => k.body.startsWith('🤖 **AI-trin**')).pop();\nconst ejerensSvar = kommentarer.filter(k => !k.body.startsWith('🤖'));\n\nlet user = `Titel: ${issue.title}\\n\\nIdé:\\n${issue.body || '(ingen beskrivelse)'}`;\nif (forrige) {\n  user += `\\n\\nDin forrige version af opgaven:\\n${forrige.body}`;\n}\nif (ejerensSvar.length) {\n  user += `\\n\\nEjerens kommentarer (nyeste sidst):\\n` +\n    ejerensSvar.map(k => `- ${k.body}`).join('\\n');\n}\n\nreturn {\n  json: {\n    number: issue.number,\n    system: prompt.replace('{{SKABELON}}', skabelon),\n    user,\n  },\n};",
+        "jsCode": "const prompt = $('Hent prompt').item.json.data;\nconst skabelon = $('Hent skabelon').item.json.data;\nconst issue = $('Saet Refining').item.json;\nconst kommentarer = JSON.parse($('Hent kommentarer').item.json.data || '[]')\n  .filter(k => k.user.login === 'elaf0016'); // alle kan kommentere, kun ejeren tæller\n\n// AI-trinnets seneste version og dine svar (alle kommentarer uden 🤖)\nconst forrige = kommentarer.filter(k => k.body.startsWith('🤖 **AI-trin**')).pop();\nconst ejerensSvar = kommentarer.filter(k => !k.body.startsWith('🤖'));\n\nlet user = `Titel: ${issue.title}\\n\\nIdé:\\n${issue.body || '(ingen beskrivelse)'}`;\nif (forrige) {\n  user += `\\n\\nDin forrige version af opgaven:\\n${forrige.body}`;\n}\nif (ejerensSvar.length) {\n  user += `\\n\\nEjerens kommentarer (nyeste sidst):\\n` +\n    ejerensSvar.map(k => `- ${k.body}`).join('\\n');\n}\n\nreturn {\n  json: {\n    number: issue.number,\n    system: prompt.replace('{{SKABELON}}', skabelon),\n    user,\n  },\n};",
         "mode": "runOnceForEachItem"
       },
       "type": "n8n-nodes-base.code",
@@ -315,7 +317,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const svar = $json.text ? JSON.parse($json.text) : $json;\nconst spm = svar.questions || [];\n\nconst kommentar =\n  `🤖 **AI-trin**\\n\\n## Opgave\\n\\n${svar.spec}\\n\\n` +\n  (spm.length ? `## Spørgsmål\\n${spm.map(s => `- ${s}`).join('\\n')}\\n\\n` : '') +\n  (svar.advice ? `## Råd\\n${svar.advice}\\n\\n` : '') +\n  `---\\nSvar i en kommentar for at få opgaven omskrevet, eller sæt labelen **Approved**.`;\n\nreturn { json: { number: $('Byg prompt').item.json.number, kommentar } };",
+        "jsCode": "const svar = $json.text ? JSON.parse($json.text) : $json;\nconst spm = Array.isArray(svar.questions) ? svar.questions : [];\n\nconst kommentar =\n  `🤖 **AI-trin**\\n\\n## Opgave\\n\\n${svar.spec}\\n\\n` +\n  (spm.length ? `## Spørgsmål\\n${spm.map(s => `- ${s}`).join('\\n')}\\n\\n` : '') +\n  (svar.advice ? `## Råd\\n${svar.advice}\\n\\n` : '') +\n  `---\\nSvar i en kommentar for at få opgaven omskrevet, eller sæt labelen **Approved**.`;\n\nreturn { json: { number: $('Byg prompt').item.json.number, kommentar } };",
         "mode": "runOnceForEachItem"
       },
       "type": "n8n-nodes-base.code",

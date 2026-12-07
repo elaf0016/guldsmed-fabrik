@@ -117,7 +117,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Byg pull requesten ud fra runnerens resultat og issue'ets titel\nconst r = $('Kun DONE').item.json;\nconst issue = $json;\n\nreturn {\n  json: {\n    issue: r.issue,\n    pr: {\n      title: `${issue.title} (#${r.issue})`,\n      head: r.branch,\n      base: 'main',\n      body: `${r.summary}\\n\\n---\\nBygget af fabrikken på branchen \\`${r.branch}\\` ` +\n            `på ${r.seconds} sekunder (${r.commits} commit(s)).\\n\\nCloses #${r.issue}`,\n    },\n  },\n};",
+        "jsCode": "// Byg pull requesten ud fra runnerens resultat og issue'ets titel\nconst r = $('Kun DONE').item.json;\nconst advarsel = r.flagged.length\n  ? `> ⚠️ **Flagged:** agenten har ændret eksisterende tests: ${r.flagged.join(', ')}. ` +\n    'Tjek, at testene ikke bare er lavet om, så de består.\\n\\n'\n  : '';\n\nreturn {\n  json: {\n    issue: r.issue,\n    pr: {\n      title: `${$json.title} (#${r.issue})`,\n      head: r.branch,\n      base: 'main',\n      body: `${advarsel}${r.summary}\\n\\n---\\n### Testresultat (kørt af runneren, ikke af agenten)\\n\\n` +\n            `\\`\\`\\`\\n${r.tests}\\n\\`\\`\\`\\n\\nBygget af fabrikken på branchen \\`${r.branch}\\` ` +\n            `på ${r.seconds} sekunder.\\n\\nCloses #${r.issue}`,\n    },\n  },\n};",
         "mode": "runOnceForEachItem"
       },
       "type": "n8n-nodes-base.code",
@@ -313,7 +313,8 @@
         "returnAll": true,
         "getRepositoryIssuesFilters": {
           "labels": "Waiting for you",
-          "state": "open"
+          "state": "open",
+          "creator": "elaf0016"
         }
       },
       "type": "n8n-nodes-base.github",
@@ -370,7 +371,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Gå kun videre med de opgaver, hvor DU har skrevet den nyeste kommentar.\n// Fabrikkens egne kommentarer starter altid med 🤖.\nconst opgaver = $('Hent Waiting for you').all();\n\nreturn $input.all().flatMap((item, i) => {\n  const kommentarer = JSON.parse(item.json.data || '[]');\n  const sidste = kommentarer[kommentarer.length - 1];\n  if (sidste && !sidste.body.startsWith('🤖')) {\n    return [{ json: opgaver[i].json }];\n  }\n  return [];\n});"
+        "jsCode": "// Gå kun videre med de opgaver, hvor DU har skrevet den nyeste kommentar.\n// Fabrikkens egne kommentarer starter altid med 🤖.\nconst opgaver = $('Hent Waiting for you').all();\n\nreturn $input.all().flatMap((item, i) => {\n  const kommentarer = JSON.parse(item.json.data || '[]')\n    .filter(k => k.user.login === 'elaf0016'); // alle kan kommentere, kun ejeren tæller\n  const sidste = kommentarer[kommentarer.length - 1];\n  if (sidste && !sidste.body.startsWith('🤖')) {\n    return [{ json: opgaver[i].json }];\n  }\n  return [];\n});"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -411,6 +412,82 @@
       ],
       "id": "6fa83383-ea02-4d1f-bfef-647f2ea5547c",
       "name": "Saet Approved",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 201: ny pull request. 422 \"already exists\": opgaven var sendt tilbage, og den åbne PR er opdateret.\nreturn $input.all().map((item, i) => {\n  const svar = item.json;\n  const r = $('Kun DONE').all()[i].json;\n  const findes = JSON.stringify(svar.errors || '').includes('already exists');\n  if (!svar.number && !findes) {\n    throw new Error(`Kunne ikke lave pull request for #${r.issue}: ${JSON.stringify(svar).slice(0, 300)}`);\n  }\n  return { json: {\n    issue: r.issue,\n    pr: svar.number || null,\n    flagged: r.flagged,\n    kommentar: '🤖 **Fabrikken**\\n\\n' +\n      (svar.number ? `Pull request #${svar.number} er klar til dit review: ${svar.html_url}`\n                   : `Pull requesten fra \\`${r.branch}\\` er opdateret og klar til dit review.`) +\n      '\\n\\nRunneren har selv kørt testene, og de bestod.' +\n      (r.flagged.length ? '\\n\\n⚠️ **Flagged:** agenten har ændret eksisterende tests.' : '') +\n      '\\n\\nMerge den, hvis den er god. Ellers skriv her, hvad der er galt, og sæt labelen **Approved**. ' +\n      'Så fortsætter agenten på samme branch.',\n  }, pairedItem: i };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        -320
+      ],
+      "id": "16dcf69d-eb43-43a5-8899-ea504ccaca17",
+      "name": "Tjek pull request"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.github.com/repos/elaf0016/guldsmed-fabrik/issues/{{ $json.issue }}/labels",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ labels: $json.flagged.length ? ['Your QA', 'Flagged'] : ['Your QA'] }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1568,
+        -320
+      ],
+      "id": "29a77c1f-cdd4-4700-ba09-8ef0da33a450",
+      "name": "Saet Your QA",
+      "credentials": {
+        "githubApi": {
+          "id": "bcywBfkWCB8TbDm2",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "createComment",
+        "owner": {
+          "__rl": true,
+          "value": "elaf0016",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "guldsmed-fabrik",
+          "mode": "name"
+        },
+        "issueNumber": "={{ $('Tjek pull request').item.json.issue }}",
+        "body": "={{ $('Tjek pull request').item.json.kommentar }}"
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        1792,
+        -320
+      ],
+      "id": "96c1137c-d544-4109-9140-60cac6ffa7e0",
+      "name": "Skriv QA-kommentar",
       "credentials": {
         "githubApi": {
           "id": "bcywBfkWCB8TbDm2",
@@ -561,6 +638,39 @@
         [
           {
             "node": "Saet Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lav pull request": {
+      "main": [
+        [
+          {
+            "node": "Tjek pull request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tjek pull request": {
+      "main": [
+        [
+          {
+            "node": "Saet Your QA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Saet Your QA": {
+      "main": [
+        [
+          {
+            "node": "Skriv QA-kommentar",
             "type": "main",
             "index": 0
           }
