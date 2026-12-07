@@ -9,6 +9,11 @@ const KONTAKT = {
 const SVAR_ADRESSE = `Du finder os på ${KONTAKT.adresse}.`;
 const SVAR_TELEFON = `Du kan ringe til os på ${KONTAKT.telefon}.`;
 
+const SVAR_GAVE = "Ja, vi pakker gratis ind.";
+// Opfanger fx "Gaveindpakning?", "Pakker I gratis?", "Kan I pakke ind?" og "Har I gavepapir?".
+const GAVE_ORD =
+  /gave\s?-?indpak|indpakning|indpakke|gavepapir|pakker i (jer )?gratis|pak(ker|ke|ket)? (i |jer |det |den )?(gratis )?ind\b/;
+
 const ADRESSE_ORD =
   /adresse|\bligger\b|beliggenhed|hvor (er|finder|bor) (i|jer|butikken|man)|finde (jer|butikken)|vejen til/;
 // "ring"/"ringe" er også et smykke, så de tæller kun som telefon, når de bruges som
@@ -99,6 +104,8 @@ function naesteAabneDag(dag) {
 function svar(spoergsmaal, nu = new Date()) {
   const tekst = (spoergsmaal || "").toLowerCase().trim();
   if (!tekst) return "Skriv et spørgsmål om vores åbningstider, adresse eller telefonnummer, så svarer jeg gerne.";
+
+  if (GAVE_ORD.test(tekst)) return SVAR_GAVE;
 
   const omAdresse = ADRESSE_ORD.test(tekst);
   const omTelefon = TELEFON_ORD.test(tekst) || (NUMMER_ORD.test(tekst) && !ORDRE_ORD.test(tekst));
