@@ -19,6 +19,23 @@ test("forveksler ikke smykket ring med telefon (fejlen fra issue #7)", () => {
   }
 });
 
+const SELV_TAK = "Selv tak! Skriv endelig, hvis du har flere spørgsmål.";
+
+test("svarer, når kunden siger tak (issue #18)", () => {
+  for (const besked of ["tak", "mange tak", "tusind tak", "Tak!", "Mange tak.", " TUSIND TAK ", "tak 😊"]) {
+    assert.strictEqual(svar(besked), SELV_TAK, besked);
+  }
+});
+
+test("tak i en anden besked ændrer ikke svaret", () => {
+  assert.match(svar("Hvad er adressen? Tak"), ADRESSE);
+  assert.match(svar("Tak, og hvad er jeres telefonnummer?"), TELEFON);
+  assert.match(svar("Hvornår har I åbent på lørdag? Mange tak!"), /10\.00–14\.00/);
+  for (const besked of ["nej tak", "Har I en taktmåler?", "Hvad koster en ring?"]) {
+    assert.match(svar(besked), /^Beklager/, besked);
+  }
+});
+
 test("svarer på åbningstider", () => {
   assert.match(svar("Hvornår har I åbent på lørdag?"), /10\.00–14\.00/);
   assert.match(svar("Har I åbent søndag?"), /lukket/);

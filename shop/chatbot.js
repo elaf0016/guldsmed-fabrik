@@ -55,6 +55,11 @@ const AABNINGS_ORD =
 
 const HILSEN = /^(hej|hejsa|hey|hallo|goddag|godmorgen|god morgen|halløj)\b/;
 
+// Hele beskeden skal være en tak (gerne med tegn eller emoji efter), så fx
+// "Hvornår har I åbent? Tak" stadig får svar på spørgsmålet, og "nej tak" ikke tæller med.
+const TAK = /^((mange|tusind)\s+)?tak[^\p{L}\p{N}]*$/u;
+const SVAR_TAK = "Selv tak! Skriv endelig, hvis du har flere spørgsmål.";
+
 function stort(tekst) {
   return tekst.charAt(0).toUpperCase() + tekst.slice(1);
 }
@@ -99,6 +104,7 @@ function naesteAabneDag(dag) {
 function svar(spoergsmaal, nu = new Date()) {
   const tekst = (spoergsmaal || "").toLowerCase().trim();
   if (!tekst) return "Skriv et spørgsmål om vores åbningstider, adresse eller telefonnummer, så svarer jeg gerne.";
+  if (TAK.test(tekst)) return SVAR_TAK;
 
   const omAdresse = ADRESSE_ORD.test(tekst);
   const omTelefon = TELEFON_ORD.test(tekst) || (NUMMER_ORD.test(tekst) && !ORDRE_ORD.test(tekst));
