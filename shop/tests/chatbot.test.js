@@ -19,6 +19,12 @@ test("forveksler ikke smykket ring med telefon (fejlen fra issue #7)", () => {
   }
 });
 
+test("svarer på spørgsmål om gaveindpakning", () => {
+  for (const spoergsmaal of ["Gaveindpakning?", "Pakker I gratis?", "Kan I pakke ind?", "Tilbyder I gaveindpakning?"]) {
+    assert.strictEqual(svar(spoergsmaal), "Ja, vi pakker gratis ind.", spoergsmaal);
+  }
+});
+
 test("svarer på åbningstider", () => {
   assert.match(svar("Hvornår har I åbent på lørdag?"), /10\.00–14\.00/);
   assert.match(svar("Har I åbent søndag?"), /lukket/);
