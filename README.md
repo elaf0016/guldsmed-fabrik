@@ -109,6 +109,7 @@ Workflows ligger som JSON i repository'et og importeres i n8n i hånden efter re
 | #12 | Sidefod på alle sider | Basic B | Done, 58 sekunder, helt automatisk |
 | #13 | Årstal i bunden af forsiden | Basic B | Done, 25 sekunder, helt automatisk |
 | #16 | Gør forsiden pænere (bevidst vag) | Basic B | `QUESTION` efter 24 s → svar i en kommentar → `Approved` → `STUCK` (agenten måtte ikke committe) → runneren rettet, så den selv committer → `DONE` efter 98 s |
+| #18 | Chatbotten svarer på tak | Basic B + runnerens tjek | Brugt til at teste fejl: `STUCK` med tidsgrænsen sat til 5 s → `STUCK`, fordi runneren blev slået ned undervejs → `DONE` efter 25 s med 8 beståede tests og `Flagged` |
 
 Agentens afsluttende svar for de fleste kørsler ligger i [`docs/runs/`](docs/runs/).
 
