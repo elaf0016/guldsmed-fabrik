@@ -1,4 +1,4 @@
-/* Al-Kabani Guld: lys side med guld og butikkens sorte logo.
+/* Al-Kabani Guld: lys side med guld efter butikkens logo.
    Skrifttyperne ligger i skrifter/, så siden ikke henter noget udefra. */
 @font-face { font-family: "Playfair Display"; src: url("skrifter/playfair-display.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
 @font-face { font-family: Montserrat; src: url("skrifter/montserrat.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
@@ -47,12 +47,11 @@ a { color: var(--guld-moerk); }
 }
 
 /* Top */
-.top { background: var(--flade); border-bottom: 1px solid var(--kant); }
-.top .bredde { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: .5rem; }
-.maerke { display: block; line-height: 0; }
-/* Logoets sorte baggrund bliver til en rund medalje */
-.maerke img { width: 92px; height: 92px; object-fit: contain; padding: 4px 13px 4px 0; background: #000; border-radius: 50%; }
-.menu { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem 1.5rem; }
+.top { background: var(--flade); border-bottom: 1px solid var(--kant); text-align: center; }
+.top .bredde { padding-block: 1.4rem .6rem; }
+.maerke { display: inline-block; line-height: 0; }
+.maerke img { width: auto; height: 7.5rem; }
+.menu { display: flex; justify-content: center; gap: 2.5rem; margin-top: .6rem; }
 .menu a { color: var(--tekst); text-decoration: none; padding-block: .5rem; }
 .menu a:hover { color: var(--guld-moerk); }
 
@@ -209,7 +208,7 @@ a { color: var(--guld-moerk); }
   .velkomst-tekst { padding: 2rem 1.25rem 3rem; }
   #smykker, .besoeg { padding-block: 3.5rem; }
   .produkt, .besoeg .bredde { gap: 2rem; }
-  .menu { gap: 0 1rem; }
+  .maerke img { height: 6rem; }
   .oplysninger div { grid-template-columns: 7.2rem 1fr; gap: .75rem; }
 }
 
