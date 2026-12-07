@@ -210,7 +210,7 @@ a { color: var(--guld-moerk); }
   #smykker, .besoeg { padding-block: 3.5rem; }
   .produkt, .besoeg .bredde { gap: 2rem; }
   .menu { gap: 0 1rem; }
-  .oplysninger div { grid-template-columns: 6.5rem 1fr; }
+  .oplysninger div { grid-template-columns: 7.2rem 1fr; gap: .75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

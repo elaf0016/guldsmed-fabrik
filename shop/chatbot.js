@@ -32,11 +32,19 @@ const NUMMER_ORD = /\bnummer(et)?\b/;
 const ORDRE_ORD = /ordre|bestilling|pakke|forsendelse|sporing|faktura|vare/;
 const KONTAKT_ORD = /kontakt/;
 
-// Ret åbningstiderne her – det er det eneste sted, de står.
-// Vi kender ikke butikkens rigtige åbningstider endnu. Så længe der står null, beder chatbotten kunden ringe.
-// Sådan udfyldes den, med søndag først og null på lukkede dage:
-//   [null, { aabner: "10.00", lukker: "17.30" }, ... mandag til lørdag]
-const AABNINGSTIDER = null;
+// Butikkens åbningstider fra dens Google-profil (8. december 2026).
+// Ret dem også i sidefoden på alle sider og under "Besøg os" på forsiden. En test tjekker, at de passer sammen.
+// Index følger JavaScripts Date.getDay(): 0 = søndag, 1 = mandag, ... 6 = lørdag.
+const AABNINGSTIDER = [
+  null, // søndag: lukket
+  { aabner: "10.30", lukker: "18.00" }, // mandag
+  { aabner: "10.30", lukker: "18.00" }, // tirsdag
+  { aabner: "10.30", lukker: "18.00" }, // onsdag
+  { aabner: "10.30", lukker: "18.00" }, // torsdag
+  { aabner: "10.30", lukker: "19.00" }, // fredag
+  { aabner: "10.30", lukker: "17.00" }, // lørdag
+];
+// Bruges, hvis AABNINGSTIDER sættes til null, fordi tiderne ikke kendes
 const SVAR_UKENDTE_TIDER = `Ring til butikken på ${KONTAKT.telefon}, så fortæller vi, hvornår vi har åbent.`;
 
 const DAGE = ["søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"];
@@ -148,7 +156,7 @@ function svar(spoergsmaal, nu = new Date(), uge = AABNINGSTIDER) {
 
 // Gør funktionen tilgængelig for tests i Node uden at påvirke browseren.
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { svar };
+  module.exports = { svar, AABNINGSTIDER };
 }
 
 // Kobl chatbotten til siden, når den kører i en browser.

@@ -5,7 +5,7 @@ const { svar } = require("../chatbot.js");
 const TELEFON = /35 35 21 61/;
 const ADRESSE = /Nørrebrogade 57, 2200 København N/;
 
-// Opdigtede tider, så logikken kan testes, før butikkens rigtige tider er skrevet ind
+// Opdigtede tider, så testene ikke skal rettes, når butikken ændrer sine rigtige tider
 const DAG = { aabner: "10.00", lukker: "17.30" };
 const UGE = [null, DAG, DAG, DAG, DAG, DAG, { aabner: "10.00", lukker: "14.00" }];
 const MANDAG_KL_12 = new Date(2026, 11, 7, 12, 0);
@@ -54,7 +54,7 @@ test("tak i en anden besked ændrer ikke svaret", () => {
   }
 });
 
-test("svarer på åbningstider, når de er skrevet ind", () => {
+test("svarer på åbningstider", () => {
   assert.match(svar("Hvornår har I åbent på lørdag?", MANDAG_KL_12, UGE), /10\.00–14\.00/);
   assert.match(svar("Har I åbent søndag?", MANDAG_KL_12, UGE), /lukket/);
   assert.match(svar("Har I åbent nu?", MANDAG_KL_12, UGE), /^Ja/);

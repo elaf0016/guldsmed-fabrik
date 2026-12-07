@@ -40,3 +40,15 @@ test("alle sider har præcis én sidefod med kontaktoplysninger", () => {
 test("opdigtede smykker er markeret som eksempler på alle sider", () => {
   for (const side of sider) assert.ok(laes(side).includes("er eksempler"), side);
 });
+
+test("åbningstiderne på siderne passer med chatbotten", () => {
+  const { AABNINGSTIDER } = require("../chatbot.js");
+  const tid = (dag) => (AABNINGSTIDER[dag] ? `${AABNINGSTIDER[dag].aabner}–${AABNINGSTIDER[dag].lukker}` : "lukket");
+  for (const dag of [2, 3, 4]) assert.strictEqual(tid(dag), tid(1), "man–tors skrives samlet på siderne");
+  for (const side of sider) {
+    assert.ok(laes(side).includes(`Man–tors ${tid(1)}, fre ${tid(5)}, lør ${tid(6)}, søn ${tid(0)}`), side);
+  }
+  for (const linje of [`Mandag–torsdag ${tid(1)}`, `Fredag ${tid(5)}`, `Lørdag ${tid(6)}`, `Søndag ${tid(0)}`]) {
+    assert.ok(forside.includes(linje), linje);
+  }
+});
