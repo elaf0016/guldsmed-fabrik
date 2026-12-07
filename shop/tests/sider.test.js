@@ -32,7 +32,11 @@ test("alle sider har præcis én sidefod med kontaktoplysninger", () => {
   for (const side of sider) {
     const html = laes(side);
     assert.strictEqual(html.match(/<footer/g)?.length, 1, side);
-    assert.ok(html.includes("Smykkevej 7, 2100 København Ø"), side);
-    assert.ok(html.includes("12 34 56 78"), side);
+    assert.ok(html.includes("Nørrebrogade 57, 2200 København N"), side);
+    assert.ok(html.includes("35 35 21 61"), side);
   }
+});
+
+test("opdigtede smykker er markeret som eksempler på alle sider", () => {
+  for (const side of sider) assert.ok(laes(side).includes("er eksempler"), side);
 });
