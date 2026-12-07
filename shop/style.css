@@ -1,6 +1,6 @@
 /* Al-Kabani Guld: lys side med guld og butikkens sorte logo.
    Skrifttyperne ligger i skrifter/, så siden ikke henter noget udefra. */
-@font-face { font-family: Italiana; src: url("skrifter/italiana.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Great Vibes"; src: url("skrifter/great-vibes.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: Jost; src: url("skrifter/jost.woff2") format("woff2"); font-weight: 300 500; font-display: swap; }
 
 :root {
@@ -13,7 +13,7 @@
   --svag: #6b5c45;
   --sort: #14100a;
   --metal: linear-gradient(100deg, #7c520c, #bd8a30 40%, #8c5f14 62%, #b07c22);
-  --titel: Italiana, "Palatino Linotype", Georgia, serif;
+  --titel: "Great Vibes", "Segoe Script", cursive;
   --sans: Jost, "Segoe UI", system-ui, sans-serif;
 }
 
@@ -28,8 +28,8 @@ body {
   font: 1.1rem/1.6 var(--sans);
 }
 
-h1, h2, h3 { font-family: var(--titel); font-weight: 400; line-height: 1.15; margin: 0; text-wrap: balance; }
-h2 { font-size: clamp(2.3rem, 5vw, 3.4rem); color: var(--guld-moerk); }
+h1, h2, h3 { font-family: var(--titel); font-weight: 400; line-height: 1.15; margin: 0; word-spacing: .14em; text-wrap: balance; }
+h2 { font-size: clamp(3rem, 6vw, 4.4rem); color: var(--guld-moerk); }
 p { margin: 0; }
 a { color: var(--guld-moerk); }
 :focus-visible { outline: 2px solid var(--guld-moerk); outline-offset: 3px; }
@@ -57,22 +57,21 @@ a { color: var(--guld-moerk); }
 .menu a:hover { color: var(--guld-moerk); }
 
 /* Velkomst */
-.velkomst { background: linear-gradient(var(--champagne), #fffaf0); text-align: center; overflow: hidden; }
-.halskaede { display: block; width: max(100%, 56rem); max-width: none; height: auto; margin-inline: 50%; transform: translateX(-50%); }
-.velkomst .bredde { display: grid; justify-items: center; padding-block: 1.5rem 5.5rem; }
+.velkomst { display: grid; grid-template-columns: 1.08fr 1fr; background: var(--champagne); }
+.velkomst-tekst { align-self: center; padding: 4rem 2.5rem 4rem max(1.25rem, calc((100vw - 70rem) / 2)); }
+.velkomst-foto { display: block; width: 100%; height: 100%; max-height: 46rem; object-fit: cover; }
 .velkomst h1 {
-  max-width: 12.5em;
-  font-size: clamp(3.1rem, 8.4vw, 6.6rem);
-  line-height: 1.04;
-  padding-bottom: .22em;
+  font-size: clamp(3.6rem, 6.6vw, 6.2rem);
+  line-height: 1.06;
+  padding: .1em .12em .25em 0;
   background: var(--metal);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
-.velkomst p { max-width: 34rem; text-wrap: balance; margin: .6rem 0 2.4rem; font-size: 1.25rem; font-weight: 300; }
+.velkomst p { max-width: 30rem; margin: .4rem 0 2.2rem; font-size: 1.25rem; }
 
-.knapper { display: flex; flex-wrap: wrap; justify-content: center; gap: .9rem; }
+.knapper { display: flex; flex-wrap: wrap; gap: .9rem; }
 .knap {
   display: inline-block;
   padding: .85rem 1.6rem;
@@ -107,7 +106,7 @@ a { color: var(--guld-moerk); }
   font: inherit;
 }
 .kategori { margin-top: 2.5rem; }
-.kategori h3 { font-size: 1.9rem; color: var(--tekst); }
+.kategori h3 { font-size: 2.5rem; color: var(--tekst); }
 .smykke-liste {
   list-style: none;
   margin: 1rem 0 0;
@@ -121,7 +120,8 @@ a { color: var(--guld-moerk); }
   grid-template-columns: 1fr auto;
   gap: .25rem 1rem;
   height: 100%;
-  padding: 1.25rem;
+  padding-bottom: 1.1rem;
+  overflow: hidden;
   background: var(--flade);
   border: 1px solid var(--kant);
   color: var(--tekst);
@@ -129,7 +129,10 @@ a { color: var(--guld-moerk); }
   transition: border-color .2s, box-shadow .2s;
 }
 .smykke:hover { border-color: var(--guld); box-shadow: 0 10px 30px #85590f26; }
-.smykke-billede { grid-column: 1 / -1; width: 100%; height: 14rem; object-fit: contain; padding: .75rem; margin-bottom: .75rem; background: var(--champagne); }
+.smykke-billede { grid-column: 1 / -1; display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; margin-bottom: .75rem; transition: transform .5s; }
+.smykke:hover .smykke-billede { transform: scale(1.03); }
+.smykke-navn { padding-left: 1.2rem; }
+.smykke-pris { padding-right: 1.2rem; }
 .smykke-navn { font-size: 1.2rem; line-height: 1.3; }
 .smykke-pris { color: var(--guld-moerk); white-space: nowrap; font-variant-numeric: tabular-nums; align-self: center; }
 .ingen-smykker { margin-top: 2rem; color: var(--svag); }
@@ -148,9 +151,8 @@ a { color: var(--guld-moerk); }
 .produktside { padding-block: 3rem 5rem; }
 .tilbage-link { display: inline-block; padding-block: .5rem; }
 .produkt { display: grid; grid-template-columns: 1fr 1.1fr; gap: 3rem; margin-top: 1.5rem; align-items: start; }
-.produkt-billede { display: grid; place-items: center; background: var(--champagne); aspect-ratio: 1; }
-.produkt-billede img { width: 82%; height: auto; }
-.produkt-navn { font-size: clamp(2.5rem, 5.5vw, 3.8rem); }
+.produkt-billede img { display: block; width: 100%; height: auto; }
+.produkt-navn { font-size: clamp(3.2rem, 6vw, 4.6rem); color: var(--guld-moerk); }
 .produkt-pris { margin-top: .6rem; font-size: 1.4rem; color: var(--guld-moerk); }
 .produkt-detaljer { display: grid; grid-template-columns: 8.5rem 1fr; margin: 1.75rem 0; border-top: 1px solid var(--kant); }
 .produkt-detaljer dt, .produkt-detaljer dd { margin: 0; padding-block: .7rem; border-bottom: 1px solid var(--kant); }
@@ -202,10 +204,11 @@ a { color: var(--guld-moerk); }
 
 @media (max-width: 46rem) {
   .besoeg .bredde, .produkt { grid-template-columns: 1fr; }
-  .velkomst .bredde { padding-block: 1rem 3.5rem; }
+  .velkomst { grid-template-columns: 1fr; }
+  .velkomst-foto { order: -1; max-height: 21rem; }
+  .velkomst-tekst { padding: 2rem 1.25rem 3rem; }
   #smykker, .besoeg { padding-block: 3.5rem; }
   .produkt, .besoeg .bredde { gap: 2rem; }
-  .produkt-billede { aspect-ratio: 4 / 3; }
   .menu { gap: 0 1rem; }
   .oplysninger div { grid-template-columns: 6.5rem 1fr; }
 }
