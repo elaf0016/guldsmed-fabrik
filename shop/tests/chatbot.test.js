@@ -27,6 +27,13 @@ test("svarer, når kunden siger tak (issue #18)", () => {
   }
 });
 
+test("svarer på 'tak for hjælpen' og 'tak for hjælp'", () => {
+  for (const besked of ["tak for hjælpen", "tak for hjælp", "Tak for hjælpen!", "Mange tak for hjælp", "tusind tak for hjælpen 😊"]) {
+    assert.strictEqual(svar(besked), SELV_TAK, besked);
+  }
+  assert.match(svar("Nej tak for hjælpen, hvad er adressen?"), ADRESSE);
+});
+
 test("tak i en anden besked ændrer ikke svaret", () => {
   assert.match(svar("Hvad er adressen? Tak"), ADRESSE);
   assert.match(svar("Tak, og hvad er jeres telefonnummer?"), TELEFON);

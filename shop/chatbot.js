@@ -57,7 +57,7 @@ const HILSEN = /^(hej|hejsa|hey|hallo|goddag|godmorgen|god morgen|halløj)\b/;
 
 // Hele beskeden skal være en tak (gerne med tegn eller emoji efter), så fx
 // "Hvornår har I åbent? Tak" stadig får svar på spørgsmålet, og "nej tak" ikke tæller med.
-const TAK = /^((mange|tusind)\s+)?tak[^\p{L}\p{N}]*$/u;
+const TAK = /^((mange|tusind)\s+)?tak(\s+for\s+hjælp(en)?)?[^\p{L}\p{N}]*$/u;
 const SVAR_TAK = "Selv tak! Skriv endelig, hvis du har flere spørgsmål.";
 
 function stort(tekst) {
