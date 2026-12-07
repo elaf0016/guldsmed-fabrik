@@ -9,24 +9,6 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Stregtegnede ikoner, genbruges med <use> længere nede på siden -->
-  <svg class="ikon-defs" aria-hidden="true" focusable="false">
-    <symbol id="ikon-ring" viewBox="0 0 48 48">
-      <circle cx="24" cy="30" r="12" fill="none" stroke="currentColor" stroke-width="1.6"/>
-      <path d="M18 12 L24 6 L30 12 L24 18 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="ikon-halskaede" viewBox="0 0 48 48">
-      <path d="M8 6 C8 24 16 32 24 32 C32 32 40 24 40 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-      <path d="M24 32 L24 35" fill="none" stroke="currentColor" stroke-width="1.6"/>
-      <path d="M24 35 L29 40 L24 46 L19 40 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="ikon-oerering" viewBox="0 0 48 48">
-      <path d="M24 4 C20 4 19 10 24 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-      <circle cx="24" cy="29" r="15" fill="none" stroke="currentColor" stroke-width="1.6"/>
-      <circle cx="24" cy="14" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
-    </symbol>
-  </svg>
-
   <header class="top">
     <div class="bredde">
       <a class="maerke" href="index.html"><img src="billeder/logo.jpg" width="198" height="200" alt="Al-Kabani Guld, til forsiden"></a>
@@ -39,6 +21,7 @@
 
   <main>
     <section class="velkomst">
+      <img class="halskaede" src="billeder/halskaede-top.svg" width="1400" height="240" alt="">
       <div class="bredde">
         <h1>Danmarks ældste orientalske guldsmed</h1>
         <p>Kig forbi på Nørrebrogade, og se udvalget af smykker, eller ring til butikken.</p>
@@ -77,24 +60,24 @@
       <div class="kategori" data-kategori="ringe">
         <h3>Ringe</h3>
         <ul class="smykke-liste">
-          <li data-pris="4995"><a class="smykke" href="produkter/guldring-med-diamant.html"><svg class="ikon smykke-ikon" aria-hidden="true" focusable="false"><use href="#ikon-ring"/></svg> <span class="smykke-navn">Guldring med diamant</span> <span class="smykke-pris">4.995 kr.</span></a></li>
-          <li data-pris="895"><a class="smykke" href="produkter/flettet-soelvring.html"><svg class="ikon smykke-ikon" aria-hidden="true" focusable="false"><use href="#ikon-ring"/></svg> <span class="smykke-navn">Flettet sølvring</span> <span class="smykke-pris">895 kr.</span></a></li>
+          <li data-pris="4995"><a class="smykke" href="produkter/guldring-med-diamant.html"><img class="smykke-billede" src="billeder/guldring-med-diamant.svg" width="240" height="180" alt=""> <span class="smykke-navn">Guldring med diamant</span> <span class="smykke-pris">4.995 kr.</span></a></li>
+          <li data-pris="895"><a class="smykke" href="produkter/flettet-soelvring.html"><img class="smykke-billede" src="billeder/flettet-soelvring.svg" width="240" height="180" alt=""> <span class="smykke-navn">Flettet sølvring</span> <span class="smykke-pris">895 kr.</span></a></li>
         </ul>
       </div>
 
       <div class="kategori" data-kategori="halskaeder">
         <h3>Halskæder</h3>
         <ul class="smykke-liste">
-          <li data-pris="3495"><a class="smykke" href="produkter/pansersnoet-guldhalskaede.html"><svg class="ikon smykke-ikon" aria-hidden="true" focusable="false"><use href="#ikon-halskaede"/></svg> <span class="smykke-navn">Pansersnoet guldhalskæde</span> <span class="smykke-pris">3.495 kr.</span></a></li>
-          <li data-pris="1295"><a class="smykke" href="produkter/soelvhalskaede-med-hjerte.html"><svg class="ikon smykke-ikon" aria-hidden="true" focusable="false"><use href="#ikon-halskaede"/></svg> <span class="smykke-navn">Sølvhalskæde med hjerte</span> <span class="smykke-pris">1.295 kr.</span></a></li>
+          <li data-pris="3495"><a class="smykke" href="produkter/pansersnoet-guldhalskaede.html"><img class="smykke-billede" src="billeder/pansersnoet-guldhalskaede.svg" width="240" height="180" alt=""> <span class="smykke-navn">Pansersnoet guldhalskæde</span> <span class="smykke-pris">3.495 kr.</span></a></li>
+          <li data-pris="1295"><a class="smykke" href="produkter/soelvhalskaede-med-hjerte.html"><img class="smykke-billede" src="billeder/soelvhalskaede-med-hjerte.svg" width="240" height="180" alt=""> <span class="smykke-navn">Sølvhalskæde med hjerte</span> <span class="smykke-pris">1.295 kr.</span></a></li>
         </ul>
       </div>
 
       <div class="kategori" data-kategori="oereringe">
         <h3>Øreringe</h3>
         <ul class="smykke-liste">
-          <li data-pris="2495"><a class="smykke" href="produkter/guldcreoler.html"><svg class="ikon smykke-ikon" aria-hidden="true" focusable="false"><use href="#ikon-oerering"/></svg> <span class="smykke-navn">Guldcreoler</span> <span class="smykke-pris">2.495 kr.</span></a></li>
-          <li data-pris="849"><a class="smykke" href="produkter/soelvoereringe-med-perle.html"><svg class="ikon smykke-ikon" aria-hidden="true" focusable="false"><use href="#ikon-oerering"/></svg> <span class="smykke-navn">Sølvøreringe med perle</span> <span class="smykke-pris">849 kr.</span></a></li>
+          <li data-pris="2495"><a class="smykke" href="produkter/guldcreoler.html"><img class="smykke-billede" src="billeder/guldcreoler.svg" width="240" height="180" alt=""> <span class="smykke-navn">Guldcreoler</span> <span class="smykke-pris">2.495 kr.</span></a></li>
+          <li data-pris="849"><a class="smykke" href="produkter/soelvoereringe-med-perle.html"><img class="smykke-billede" src="billeder/soelvoereringe-med-perle.svg" width="240" height="180" alt=""> <span class="smykke-navn">Sølvøreringe med perle</span> <span class="smykke-pris">849 kr.</span></a></li>
         </ul>
       </div>
 
