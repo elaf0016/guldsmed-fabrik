@@ -14,7 +14,10 @@ flowchart LR
   N8N["n8n i Docker<br/>4 workflows + AI-trin"]
   OL["Ollama<br/>qwen3:8b"]
   R["Runner<br/>runner/runner.py"]
-  AG["Coding agent<br/>claude -p"]
+  AG["Coding agent<br/>i lukket container,<br/>ser kun shop/"]
+  P["Proxy<br/>tillader kun modellen"]
+  M["AI-modellen<br/>api.anthropic.com"]
+  AG --> P --> M
   GH <-- "henter issues hvert 1-2 min,<br/>sætter labels, skriver kommentarer, laver PR" --> N8N
   N8N -- "omskriv opgave" --> OL
   N8N <-- "HTTP: POST /tasks, GET /results<br/>(X-Runner-Token)" --> R
@@ -92,10 +95,14 @@ Workflows ligger som JSON i repository'et og importeres i n8n i hånden efter re
 | Ny kode kører ikke på maskinen | Testene kører i en container uden netværk og med skrivebeskyttet kode |
 | Nedbrud | Runneren gemmer sin tilstand. Stopper den midt i en opgave, melder den `STUCK`, når den starter igen. |
 | Runneren kan kun kaldes af n8n | Lytter kun på `127.0.0.1` og kræver headeren `X-Runner-Token` |
-| Ingen hemmeligheder i git | GitHub-nøgle og runner-token ligger kun i n8n's credentials og i `runner/.runner-token` (gitignored) |
+| Ingen hemmeligheder i git | GitHub-nøglen ligger i n8n's credentials. Runnerens token og agentens login ligger i `runner/` i filer, der er gitignored. |
 | Runnerens egen kopi | Runneren arbejder i `~/fabrik-runner/`, ikke i udviklerens arbejdsmappe |
 
-**Kendt begrænsning:** Agenten er begrænset af CLI'ens egne regler, men kører ikke i sin egen container på et lukket netværk.
+### Agentens container
+
+Agenten kører i sin egen container ([`runner/sandbox.py`](runner/sandbox.py)) på et Docker-netværk uden adgang til internettet. Den eneste vej ud er [en lille proxy](runner/container/proxy.js), der kun lukker op for `api.anthropic.com`. Kun `shop/` er med derinde: ikke `.git`, GitHub-adgangen, runnerens token eller resten af maskinen. Git kører på maskinen bagefter, så runneren afviser også skjulte `.git`-mapper og links i `shop/`.
+
+**Kendte begrænsninger:** Agentens eget login til modellen ligger i containeren. Mister n8n forbindelsen til GitHub, lige efter den har hentet et resultat, kan en opgave blive stående i `Building` og må sættes til `Approved` i hånden.
 
 ## Kørte opgaver
 
@@ -109,7 +116,7 @@ Workflows ligger som JSON i repository'et og importeres i n8n i hånden efter re
 | #12 | Sidefod på alle sider | Basic B | Done, 58 sekunder, helt automatisk |
 | #13 | Årstal i bunden af forsiden | Basic B | Done, 25 sekunder, helt automatisk |
 | #16 | Gør forsiden pænere (bevidst vag) | Basic B | `QUESTION` efter 24 s → svar i en kommentar → `Approved` → `STUCK` (agenten måtte ikke committe) → runneren rettet, så den selv committer → `DONE` efter 98 s |
-| #18 | Chatbotten svarer på tak | Basic B + runnerens tjek | Brugt til at teste fejl: `STUCK` med tidsgrænsen sat til 5 s → `STUCK`, fordi runneren blev slået ned undervejs → `DONE` efter 25 s med 8 beståede tests og `Flagged` |
+| #18 | Chatbotten svarer på tak | Basic B + runnerens tjek | Brugt til at teste fejl: `STUCK` med tidsgrænsen sat til 5 s → `STUCK`, fordi runneren blev slået ned undervejs → `DONE` efter 25 s med 8 beståede tests og `Flagged` → sendt tilbage fra QA og rettet på samme branch, nu i containeren: `DONE` efter 16 s |
 
 Agentens afsluttende svar for de fleste kørsler ligger i [`docs/runs/`](docs/runs/).
 
@@ -124,13 +131,14 @@ Kræver Docker Desktop, Ollama, Python 3 og en coding agent CLI (`claude`) samt 
    - *Ollama (host)*: base URL `http://host.docker.internal:11434`
    - *Runner token*: Header Auth, navn `X-Runner-Token`, værdien fra `runner/.runner-token`
 4. **Importér** de fire filer fra [`factory/n8n/`](factory/n8n/), og publicér dem
-5. **Start runneren** i en almindelig terminal og lad den køre:
+5. **Giv agenten et login:** kør `claude setup-token`, og gem nøglen i `runner/.claude-token` (gitignored)
+6. **Start runneren** i en almindelig terminal og lad den køre. Første gang bygger den agentens container:
    ```
    python runner/runner.py
    ```
-6. **Opret et issue** med labelen `Ideas`
+7. **Opret et issue** med labelen `Ideas`
 
-Test af runnerens egne regler: `python -m unittest discover -s runner`
+Test af runnerens egne regler (stop runneren først): `python -m unittest discover -s runner`
 
 ## Mappestruktur
 
@@ -141,7 +149,9 @@ factory/
   n8n/                      de fire workflows som JSON
 runner/
   runner.py                 runneren
-  test_runner.py            tests af runnerens regler (tidsgrænse, fremmede, nedbrud)
+  sandbox.py                agentens lukkede container
+  container/                Dockerfile og proxy
+  test_runner.py            tests af runnerens regler (tidsgrænse, fremmede, nedbrud, container)
 docs/runs/                  agentens svar fra hver kørsel
 shop/                       det, fabrikken har bygget
   tests/                    tests, som runneren kører før hver pull request

@@ -1,10 +1,10 @@
-"""Runner til software-fabrikken (Basic B + runnerens egne tjek).
+"""Runner til software-fabrikken (Basic B + runnerens egne tjek + agenten i en container).
 
 n8n kalder runneren over HTTP. Runneren gør kun det, n8n ikke kan:
 den laver en branch, starter coding agenten med opgaven, tjekker arbejdet,
 pusher branchen og husker resultatet (DONE, QUESTION eller STUCK).
 
-Start:   python runner/runner.py
+Start:   python runner/runner.py   (Docker skal køre)
 Fra n8n: http://host.docker.internal:8787
 
 Endpoints:
@@ -15,6 +15,7 @@ Endpoints:
 Indstillinger (miljøvariabler):
   RUNNER_TOKEN    n8n skal sende headeren X-Runner-Token med samme værdi.
                   Er den ikke sat, læses den fra runner/.runner-token (som ikke er i git).
+  CLAUDE_CODE_OAUTH_TOKEN  agentens login. Er den ikke sat, læses den fra runner/.claude-token.
   REPO            repository'et, fx elaf0016/guldsmed-fabrik
   OWNER           den eneste GitHub-bruger, fabrikken tager imod opgaver og svar fra
   WORK_DIR        runnerens egen kopi af repository'et (ikke din egen arbejdsmappe)
@@ -24,12 +25,13 @@ Indstillinger (miljøvariabler):
 import datetime
 import json
 import os
-import shutil
 import subprocess
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+import sandbox
 
 HERE = Path(__file__).parent
 PORT = int(os.environ.get("RUNNER_PORT", "8787"))
@@ -48,8 +50,8 @@ TEST_IMAGE = os.environ.get("TEST_IMAGE", "n8nio/n8n:latest")  # har Node, og er
 FACTORY_MARK = "🤖"
 SPEC_MARK = "🤖 **AI-trin**"
 
-# --restricted fjerner shell og internet og holder filværktøjerne inde i arbejdsmappen.
-# Agenten kan altså kun læse og ændre filer. Den kan ikke committe, pushe eller lave PR'er.
+# To lag: containeren (sandbox.py) bestemmer, hvad agenten KAN nå. --restricted fjerner desuden
+# shell og internetopslag, så den kun har filværktøjer. Den kan ikke committe, pushe eller lave PR'er.
 AGENT_TOOLS = ["Read", "Glob", "Grep", "Edit", "Write"]
 AGENT_FLAGS = ["--restricted", "--strict-mcp-config", "--no-session-persistence",
                "--tools", ",".join(AGENT_TOOLS), "--allowedTools", ",".join(AGENT_TOOLS)]
@@ -138,14 +140,15 @@ def kill_tree(proc):
         proc.kill()
 
 
-def run_agent(command, prompt, timeout):
+def run_agent(command, prompt, timeout, env=None):
     """Returnerer (output, exit-kode). Exit-koden er None, hvis tiden løb ud."""
-    proc = subprocess.Popen(command, cwd=WORK_DIR, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+    proc = subprocess.Popen(command, cwd=WORK_DIR, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
     try:
         output, _ = proc.communicate(prompt, timeout=timeout)
         return output, proc.returncode
     except subprocess.TimeoutExpired:
+        sandbox.stop_agent()  # containeren kører videre, hvis kun docker-kommandoen stoppes
         kill_tree(proc)
         output, _ = proc.communicate()
         return output, None
@@ -247,8 +250,9 @@ def build(issue, result, log):
     prompt = fetch_prompt(issue)
     prepare_branch(branch)
 
-    output, code = run_agent([shutil.which("claude") or "claude", "-p", *AGENT_FLAGS],
-                             prompt, TIMEOUT_SECONDS)
+    shop = WORK_DIR / "shop"
+    output, code = run_agent(sandbox.command(shop, "claude", "-p", *AGENT_FLAGS), prompt, TIMEOUT_SECONDS,
+                             env={**os.environ, "CLAUDE_CODE_OAUTH_TOKEN": sandbox.claude_token()})
     log.append(output)
     result["summary"] = output.strip()[-3000:]
     if code is None:
@@ -262,6 +266,8 @@ def build(issue, result, log):
         return "QUESTION"
 
     # Stol ikke på agenten, når den siger DONE: tjek ændringerne og kør testene selv
+    if sandbox.unsafe_paths(shop):
+        raise TaskError("Ikke tilladt i shop/: " + ", ".join(sandbox.unsafe_paths(shop)))
     git("add", "--all")
     result["files"] = git("diff", "--cached", "--no-renames", "--name-only").stdout.splitlines()
     if not result["files"]:
@@ -372,6 +378,12 @@ if __name__ == "__main__":
     if not TOKEN:
         sys.exit("Mangler RUNNER_TOKEN eller runner/.runner-token. Runneren starter ikke uden.")
     server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    try:
+        sandbox.claude_token()
+        print("Gør agentens container klar (første gang tager det et par minutter) ...", flush=True)
+        sandbox.prepare()
+    except (RuntimeError, OSError, subprocess.TimeoutExpired) as e:
+        sys.exit(f"Runneren starter ikke uden agentens container: {e}")
     load_state()
     print(f"Runner lytter på http://127.0.0.1:{PORT} (arbejdsmappe: {WORK_DIR})", flush=True)
     server.serve_forever()

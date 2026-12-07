@@ -9,6 +9,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parent))
 import runner  # noqa: E402
+import sandbox  # noqa: E402
 
 
 def by(login, body):
@@ -70,6 +71,66 @@ class TimeLimit(unittest.TestCase):
             self.assertLess(time.time() - start, 5)
             time.sleep(5)
             self.assertFalse(marker.exists(), "barneprocessen blev ikke stoppet")
+
+
+class Sandbox(unittest.TestCase):
+    """Kræver Docker. Kører de samme kommandoer som runneren, men med et prøveprogram i stedet for agenten."""
+
+    @classmethod
+    def setUpClass(cls):
+        sandbox.prepare()
+
+    def inside(self, shop, js, timeout=60):
+        env = {**runner.os.environ, "CLAUDE_CODE_OAUTH_TOKEN": "ikke-en-rigtig-noegle"}
+        with mock.patch.object(runner, "WORK_DIR", Path(shop)):
+            return runner.run_agent(sandbox.command(shop, "node", "-e", js), "", timeout, env)
+
+    def test_only_the_model_can_be_reached(self):
+        js = """
+          const net = require("net"), dns = require("dns").promises;
+          const direct = (h, p) => new Promise(r => { const s = net.connect({ host: h, port: p, timeout: 4000 });
+            s.on("connect", () => r("AABEN")); s.on("error", () => r("lukket")); s.on("timeout", () => r("lukket")); });
+          const proxy = (t) => new Promise(r => { const s = net.connect(3128, "fabrik-proxy", () =>
+            s.write(`CONNECT ${t} HTTP/1.1\\r\\nHost: ${t}\\r\\n\\r\\n`));
+            s.on("data", d => { r(String(d).split(" ")[1]); s.destroy(); }); s.on("error", () => r("fejl")); });
+          (async () => console.log(JSON.stringify({
+            internet: await direct("1.1.1.1", 443), host: await direct("host.docker.internal", 8787),
+            gateway: await direct("192.168.65.254", 8787), dns: await dns.lookup("github.com").then(() => "AABEN", () => "lukket"),
+            model: await proxy("api.anthropic.com:443"), github: await proxy("github.com:443"),
+            snyd: await proxy("api.anthropic.com.ond.dk:443"), viaHost: await proxy("host.docker.internal:8787") })))();"""
+        with tempfile.TemporaryDirectory() as shop:
+            output, code = self.inside(shop, js)
+        self.assertEqual(code, 0, output)
+        self.assertEqual(runner.json.loads(output), {
+            "internet": "lukket", "host": "lukket", "gateway": "lukket", "dns": "lukket",
+            "model": "200", "github": "403", "snyd": "403", "viaHost": "403"})
+
+    def test_only_shop_can_be_seen_and_changed(self):
+        js = """
+          const fs = require("fs");
+          fs.writeFileSync("/work/shop/ny.txt", "hej");
+          let uden = "skrev"; try { fs.writeFileSync("/work/uden.txt", "x"); } catch { uden = "afvist"; }
+          console.log(JSON.stringify({ arbejde: fs.readdirSync("/work"), uden, hjem: fs.readdirSync("/home/node"),
+            bruger: process.getuid(), hemmeligt: Object.keys(process.env).filter(k => /GITHUB|GH_|RUNNER/.test(k)) }));"""
+        with tempfile.TemporaryDirectory() as shop:
+            output, code = self.inside(shop, js)
+            self.assertEqual((Path(shop) / "ny.txt").read_text(), "hej")
+        self.assertEqual(code, 0, output)
+        self.assertEqual(runner.json.loads(output), {
+            "arbejde": ["shop"], "uden": "afvist", "hjem": [], "bruger": 1000, "hemmeligt": []})
+
+    def test_time_limit_also_stops_the_container(self):
+        with tempfile.TemporaryDirectory() as shop:
+            _, code = self.inside(shop, "setInterval(() => {}, 1000)", timeout=4)
+        self.assertIsNone(code)
+        names = sandbox.docker("ps", "-a", "--format", "{{.Names}}").stdout.split()
+        self.assertNotIn(sandbox.AGENT, names)
+
+    def test_hidden_git_folder_is_found(self):
+        with tempfile.TemporaryDirectory() as shop:
+            (Path(shop) / "under" / ".git").mkdir(parents=True)
+            (Path(shop) / "ok.js").write_text("")
+            self.assertEqual(sandbox.unsafe_paths(shop), ["under/.git"])
 
 
 class Restart(unittest.TestCase):
