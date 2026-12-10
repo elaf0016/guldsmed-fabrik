@@ -3,23 +3,38 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Guldsmeden</title>
+  <title>Al-Kabani Guld – guldsmed på Nørrebro</title>
+  <meta name="description" content="Al-Kabani Guld, Nørrebrogade 57, 2200 København N. Telefon 35 35 21 61.">
+  <link rel="icon" href="billeder/ikon.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>Guldsmeden</h1>
-    <p>Håndlavede smykker i guld og sølv</p>
+  <header class="top">
+    <div class="bredde">
+      <a class="maerke" href="index.html"><img src="billeder/logo.png" width="317" height="260" alt="Al-Kabani, til forsiden"></a>
+      <nav class="menu" aria-label="Menu">
+        <a href="index.html#smykker">Smykker</a>
+        <a href="index.html#besoeg">Besøg os</a>
+      </nav>
+    </div>
   </header>
 
   <main>
-    <section>
-      <h2>Velkommen</h2>
-      <p>Har du spørgsmål om åbningstider, adresse eller telefonnummer? Spørg vores chatbot nederst i hjørnet.</p>
+    <section class="velkomst">
+      <div class="velkomst-tekst">
+        <h1>Danmarks ældste orientalske guldsmed</h1>
+        <p>Kig forbi på Nørrebrogade, og se udvalget af smykker, eller ring til butikken.</p>
+        <div class="knapper">
+          <a class="knap knap-fyldt" href="tel:+4535352161">Ring 35 35 21 61</a>
+          <a class="knap" href="#smykker">Se smykker</a>
+        </div>
+      </div>
+      <img class="velkomst-foto" src="billeder/forside.jpg" width="1400" height="1200" alt="Guldhalskæde med dråbeformet vedhæng">
     </section>
 
-    <section id="smykker" aria-labelledby="smykker-titel">
-      <h2 id="smykker-titel">Vores smykker</h2>
+    <section id="smykker" class="bredde" aria-labelledby="smykker-titel">
+      <h2 id="smykker-titel">Smykker</h2>
+      <p class="eksempel">Billeder, smykker og priser på siden er eksempler. Kontakt butikken for at høre om det rigtige udvalg og dagens priser.</p>
 
       <form id="filter" class="filter">
         <div class="filter-felt">
@@ -45,36 +60,53 @@
       <div class="kategori" data-kategori="ringe">
         <h3>Ringe</h3>
         <ul class="smykke-liste">
-          <li data-pris="4995"><a class="smykke" href="produkter/guldring-med-diamant.html"><span class="smykke-navn">Guldring med diamant</span> <span class="smykke-pris">4.995 kr.</span></a></li>
-          <li data-pris="895"><a class="smykke" href="produkter/flettet-soelvring.html"><span class="smykke-navn">Flettet sølvring</span> <span class="smykke-pris">895 kr.</span></a></li>
+          <li data-pris="4995"><a class="smykke" href="produkter/guldring-med-diamant.html"><img class="smykke-billede" src="billeder/guldring-med-diamant.jpg" width="1000" height="750" loading="lazy" alt="Guldring med en klar sten"> <span class="smykke-navn">Guldring med diamant</span> <span class="smykke-pris">4.995 kr.</span></a></li>
+          <li data-pris="895"><a class="smykke" href="produkter/flettet-soelvring.html"><img class="smykke-billede" src="billeder/flettet-soelvring.jpg" width="1000" height="750" loading="lazy" alt="Sølvfarvet ring med snoet mønster"> <span class="smykke-navn">Flettet sølvring</span> <span class="smykke-pris">895 kr.</span></a></li>
         </ul>
       </div>
 
       <div class="kategori" data-kategori="halskaeder">
         <h3>Halskæder</h3>
         <ul class="smykke-liste">
-          <li data-pris="3495"><a class="smykke" href="produkter/pansersnoet-guldhalskaede.html"><span class="smykke-navn">Pansersnoet guldhalskæde</span> <span class="smykke-pris">3.495 kr.</span></a></li>
-          <li data-pris="1295"><a class="smykke" href="produkter/soelvhalskaede-med-hjerte.html"><span class="smykke-navn">Sølvhalskæde med hjerte</span> <span class="smykke-pris">1.295 kr.</span></a></li>
+          <li data-pris="3495"><a class="smykke" href="produkter/pansersnoet-guldhalskaede.html"><img class="smykke-billede" src="billeder/pansersnoet-guldhalskaede.jpg" width="1000" height="750" loading="lazy" alt="Guldkæder i flere lag"> <span class="smykke-navn">Pansersnoet guldhalskæde</span> <span class="smykke-pris">3.495 kr.</span></a></li>
+          <li data-pris="1295"><a class="smykke" href="produkter/soelvhalskaede-med-hjerte.html"><img class="smykke-billede" src="billeder/soelvhalskaede-med-hjerte.jpg" width="1000" height="750" loading="lazy" alt="Sølvkæde med hjerte"> <span class="smykke-navn">Sølvhalskæde med hjerte</span> <span class="smykke-pris">1.295 kr.</span></a></li>
         </ul>
       </div>
 
       <div class="kategori" data-kategori="oereringe">
         <h3>Øreringe</h3>
         <ul class="smykke-liste">
-          <li data-pris="2495"><a class="smykke" href="produkter/guldcreoler.html"><span class="smykke-navn">Guldcreoler</span> <span class="smykke-pris">2.495 kr.</span></a></li>
-          <li data-pris="849"><a class="smykke" href="produkter/soelvoereringe-med-perle.html"><span class="smykke-navn">Sølvøreringe med perle</span> <span class="smykke-pris">849 kr.</span></a></li>
+          <li data-pris="2495"><a class="smykke" href="produkter/guldcreoler.html"><img class="smykke-billede" src="billeder/guldcreoler.jpg" width="1000" height="750" loading="lazy" alt="To blanke guldcreoler"> <span class="smykke-navn">Guldcreoler</span> <span class="smykke-pris">2.495 kr.</span></a></li>
+          <li data-pris="849"><a class="smykke" href="produkter/soelvoereringe-med-perle.html"><img class="smykke-billede" src="billeder/soelvoereringe-med-perle.jpg" width="1000" height="750" loading="lazy" alt="Perleøreringe på marmor"> <span class="smykke-navn">Sølvøreringe med perle</span> <span class="smykke-pris">849 kr.</span></a></li>
         </ul>
       </div>
 
       <p id="ingen-smykker" class="ingen-smykker" role="status" hidden>Ingen smykker matcher dit valg.</p>
     </section>
+
+    <section id="besoeg" class="besoeg" aria-labelledby="besoeg-titel">
+      <div class="bredde">
+        <div>
+          <h2 id="besoeg-titel">Besøg os på Nørrebro</h2>
+          <p>Kig forbi i åbningstiden, eller ring, hvis du har spørgsmål.</p>
+          <a class="knap" href="https://www.google.com/maps/search/?api=1&amp;query=N%C3%B8rrebrogade+57%2C+2200+K%C3%B8benhavn+N">Vis vej på kortet</a>
+        </div>
+        <dl class="oplysninger">
+          <div><dt>Adresse</dt><dd>Nørrebrogade 57, 2200 København N</dd></div>
+          <div><dt>Åbningstider</dt><dd>Mandag–torsdag 10.30–18.00<br>Fredag 10.30–19.00<br>Lørdag 10.30–17.00<br>Søndag lukket</dd></div>
+          <div><dt>Telefon</dt><dd><a href="tel:+4535352161">35 35 21 61</a></dd></div>
+          <div><dt>Mail</dt><dd><a href="mailto:Alkabaniguld@outlook.com">Alkabaniguld@outlook.com</a></dd></div>
+          <div><dt>Facebook</dt><dd><a href="https://www.facebook.com/alkabaniguld/">alkabaniguld</a></dd></div>
+        </dl>
+      </div>
+    </section>
   </main>
 
   <footer class="sidefod">
-    <p>© 2026 Guldsmeden</p>
-    <p class="sidefod-info">Adresse: Smykkevej 7, 2100 København Ø</p>
-    <p class="sidefod-info">Åbningstider: Man–fre 10.00–17.30, lør 10.00–14.00, søn lukket</p>
-    <p class="sidefod-info">Telefon: 12 34 56 78</p>
+    <p>© 2026 Al-Kabani Guld</p>
+    <p class="sidefod-info">Nørrebrogade 57, 2200 København N</p>
+    <p class="sidefod-info">Åbningstider: Man–tors 10.30–18.00, fre 10.30–19.00, lør 10.30–17.00, søn lukket</p>
+    <p class="sidefod-info">Telefon: <a href="tel:+4535352161">35 35 21 61</a></p>
   </footer>
 
   <button id="chat-knap" type="button" aria-controls="chat-vindue" aria-expanded="false">

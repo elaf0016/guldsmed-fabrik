@@ -32,7 +32,23 @@ test("alle sider har præcis én sidefod med kontaktoplysninger", () => {
   for (const side of sider) {
     const html = laes(side);
     assert.strictEqual(html.match(/<footer/g)?.length, 1, side);
-    assert.ok(html.includes("Smykkevej 7, 2100 København Ø"), side);
-    assert.ok(html.includes("12 34 56 78"), side);
+    assert.ok(html.includes("Nørrebrogade 57, 2200 København N"), side);
+    assert.ok(html.includes("35 35 21 61"), side);
+  }
+});
+
+test("opdigtede smykker er markeret som eksempler på alle sider", () => {
+  for (const side of sider) assert.ok(laes(side).includes("er eksempler"), side);
+});
+
+test("åbningstiderne på siderne passer med chatbotten", () => {
+  const { AABNINGSTIDER } = require("../chatbot.js");
+  const tid = (dag) => (AABNINGSTIDER[dag] ? `${AABNINGSTIDER[dag].aabner}–${AABNINGSTIDER[dag].lukker}` : "lukket");
+  for (const dag of [2, 3, 4]) assert.strictEqual(tid(dag), tid(1), "man–tors skrives samlet på siderne");
+  for (const side of sider) {
+    assert.ok(laes(side).includes(`Man–tors ${tid(1)}, fre ${tid(5)}, lør ${tid(6)}, søn ${tid(0)}`), side);
+  }
+  for (const linje of [`Mandag–torsdag ${tid(1)}`, `Fredag ${tid(5)}`, `Lørdag ${tid(6)}`, `Søndag ${tid(0)}`]) {
+    assert.ok(forside.includes(linje), linje);
   }
 });

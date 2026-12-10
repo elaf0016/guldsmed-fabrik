@@ -117,6 +117,7 @@ Agenten kører i sin egen container ([`runner/sandbox.py`](runner/sandbox.py)) p
 | #13 | Årstal i bunden af forsiden | Basic B | Done, 25 sekunder, helt automatisk |
 | #16 | Gør forsiden pænere (bevidst vag) | Basic B | `QUESTION` efter 24 s → svar i en kommentar → `Approved` → `STUCK` (agenten måtte ikke committe) → runneren rettet, så den selv committer → `DONE` efter 98 s |
 | #18 | Chatbotten svarer på tak | Basic B + runnerens tjek | Brugt til at teste fejl: `STUCK` med tidsgrænsen sat til 5 s → `STUCK`, fordi runneren blev slået ned undervejs → `DONE` efter 25 s med 8 beståede tests og `Flagged` → sendt tilbage fra QA og rettet på samme branch, nu i containeren: `DONE` efter 16 s |
+| #21 | Chatbotten svarer på gaveindpakning | Basic B, kørt helt af mig selv | Idé, godkendelse, test af siden og merge: `DONE` efter 22 s, med ny test |
 
 Agentens afsluttende svar for de fleste kørsler ligger i [`docs/runs/`](docs/runs/).
 
